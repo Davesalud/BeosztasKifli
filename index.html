@@ -43,7 +43,6 @@
   .fixed-chip { background: #f4cfdc; color: #1f2933; }
   .hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
 
-  /* Műszak színek */
   .s-DE { background: #2e7d4f; color: #fff; }
   .s-DU { background: #7a5230; color: #fff; }
   .s-EN { background: #1f5fbf; color: #fff; }
@@ -110,7 +109,7 @@
   <header>
     <div>
       <h1>Műszakbeosztás</h1>
-      <p>Heti beosztás és lefedettség</p>
+      <p>Heti beosztás és lefedettség (Élő felhő szinkron)</p>
     </div>
     <div class="toolbar">
       <button class="ghost" onclick="exportCSV()">CSV</button>
@@ -133,7 +132,7 @@
       <span class="chip s-PI">Pihenős</span>
     </div>
     <div id="tableContainer"></div>
-    <p class="hint">Telefonon oldalra húzhatod a táblázatot, a nevek mindig látszanak. A neveket, a színeket és a fix dolgozó időpontjait is átírhatod. Ha a fix dolgozó kezdés és vég mezője üres, aznap nem dolgozik.</p>
+    <p class="hint">Minden módosítás azonnal mentődik a felhőbe. Ha többen nyitjátok meg ugyanazt a linket, a változásokat egymásnál 1-2 másodpercen belül látni fogjátok.</p>
   </section>
 
   <section class="card">
@@ -143,372 +142,393 @@
 
 </div>
 
-<script>
-const DAYS = ["Hétfő","Kedd","Szerda","Csütörtök","Péntek","Szombat","Vasárnap"];
-const DAY_TYPES = ["Hétköznap","Hétköznap","Hétköznap","Hétköznap","Hétköznap","Szombat","Vasárnap"];
+<script type="module">
+  // ===== FIREBASE BEÁLLÍTÁS =====
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-const SHIFT_INFO = {
-  DE: { label: "Délelőtt",  cls: "s-DE" },
-  DU: { label: "Délutános", cls: "s-DU" },
-  EN: { label: "Egésznap",  cls: "s-EN" },
-  BE: { label: "Beteg",     cls: "s-BE" },
-  SZ: { label: "Szabadság", cls: "s-SZ" },
-  PI: { label: "Pihenős",   cls: "s-PI" }
-};
-const SHIFT_CODES = Object.keys(SHIFT_INFO);
-
-const HOURS = {
-  DE: { Hétköznap: 7,  Szombat: 6,  Vasárnap: 7  },
-  DU: { Hétköznap: 6,  Szombat: 6,  Vasárnap: 6  },
-  EN: { Hétköznap: 13, Szombat: 14, Vasárnap: 13 },
-  BE: { Hétköznap: 0,  Szombat: 0,  Vasárnap: 0  },
-  SZ: { Hétköznap: 0,  Szombat: 0,  Vasárnap: 0  },
-  PI: { Hétköznap: 0,  Szombat: 0,  Vasárnap: 0  }
-};
-
-// ===== SZABÁLYOK (itt állítsd) =====
-const RULES = {
-  minWeeklyHours: 30,      // heti minimum óra dolgozónként (0 = nincs ellenőrzés)
-  minFullDays: 1,          // hány egésznapos (EN) nap legyen hetente
-  targetPerHalf: 2,        // ideális létszám délelőtt és délután
-  fixedInCoverage: false   // true: a fix dolgozó beleszámít a délelőtti lefedettségbe
-};
-
-// ===== FIX DOLGOZÓ ALAPÉRTÉKEK =====
-const FIXED_DEFAULT_DAYS = [0, 1, 2, 3, 4];   // hétfőtől péntekig
-const FIXED_DEFAULT_NAME = "Pékné Erzsike";
-const FIXED_DEFAULT_COLOR = "#f4cfdc";
-const LEGACY = { A: "DE", B: "DU", C: "EN", SZ: "PI", BE: "BE" }; // régi kódok
-
-// ===== SEGÉDFÜGGVÉNYEK =====
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",");
-const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
-const cleanName = (v, fallback) => String(v ?? "").trim().slice(0, 30) || fallback;
-const getHours = (code, di) => HOURS[code]?.[DAY_TYPES[di]] ?? 0;
-const total = w => w.shifts.reduce((s, c, di) => s + getHours(c, di), 0);
-const fixedTotal = () => state.fixed.times.reduce((s, _, di) => s + fixedHours(di), 0);
-
-function fixedHours(di) {
-  const t = state.fixed.times[di];
-  if (!t || !t.s || !t.e) return 0;
-  const diff = toMin(t.e) - toMin(t.s);
-  return diff > 0 ? diff / 60 : 0;
-}
-
-// Szín elhalványítása fehér háttér felé (a táblázat sorainak hátteréhez)
-function tint(hex, share) {
-  const n = parseInt(hex.slice(1), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(c * share + 255 * (1 - share)));
-  return `rgb(${ch.join(",")})`;
-}
-
-// ===== ÁLLAPOT =====
-function defaultState() {
-  return {
-    v: 3,
-    fixed: {
-      name: FIXED_DEFAULT_NAME,
-      color: FIXED_DEFAULT_COLOR,
-      times: DAYS.map((_, di) => FIXED_DEFAULT_DAYS.includes(di) ? { s: "03:00", e: "09:30" } : { s: "", e: "" })
-    },
-    workers: Array.from({ length: 6 }, (_, i) => ({ name: `Dolgozó ${i + 1}`, shifts: Array(7).fill("PI") }))
+  const firebaseConfig = {
+    apiKey: "AIzaSyDPYWXcvhCEULE2CxOz6OHyeEQR-iEyCOc",
+    authDomain: "kiskifli-32545.firebaseapp.com",
+    databaseURL: "https://kiskifli-32545-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "kiskifli-32545",
+    storageBucket: "kiskifli-32545.firebasestorage.app",
+    messagingSenderId: "269922745142",
+    appId: "1:269922745142:web:95c782c6f4fbc0a0b3d197",
+    measurementId: "G-PSZVHF95SQ"
   };
-}
 
-function parseState(raw) {
-  if (!raw || !Array.isArray(raw.workers) || raw.workers.length === 0) return null;
-  const legacy = (raw.v ?? 1) < 2; // régi A/B/C kódok átalakítása
-  const workers = [];
-  for (let i = 0; i < raw.workers.length; i++) {
-    const w = raw.workers[i] ?? {};
-    if (!Array.isArray(w.shifts) || w.shifts.length !== 7) return null;
-    const shifts = w.shifts.map(c => legacy ? (LEGACY[c] ?? c) : c);
-    if (!shifts.every(c => SHIFT_CODES.includes(c))) return null;
-    workers.push({ name: cleanName(w.name, `Dolgozó ${i + 1}`), shifts });
-  }
-  const f = raw.fixed ?? {};
-  const times = Array.isArray(f.times) && f.times.length === 7
-    ? f.times.map(t => ({ s: String(t?.s ?? ""), e: String(t?.e ?? "") }))
-    : defaultState().fixed.times;
-  return {
-    v: 3,
-    fixed: {
-      name: cleanName(f.name ?? raw.fixedName, FIXED_DEFAULT_NAME),
-      color: /^#[0-9a-f]{6}$/i.test(f.color ?? "") ? f.color : FIXED_DEFAULT_COLOR,
-      times
-    },
-    workers
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const scheduleRef = ref(db, 'beosztas');
+
+  // ===== ALAP LOGIKA =====
+  const DAYS = ["Hétfő","Kedd","Szerda","Csütörtök","Péntek","Szombat","Vasárnap"];
+  const DAY_TYPES = ["Hétköznap","Hétköznap","Hétköznap","Hétköznap","Hétköznap","Szombat","Vasárnap"];
+
+  const SHIFT_INFO = {
+    DE: { label: "Délelőtt",  cls: "s-DE" },
+    DU: { label: "Délutános", cls: "s-DU" },
+    EN: { label: "Egésznap",  cls: "s-EN" },
+    BE: { label: "Beteg",     cls: "s-BE" },
+    SZ: { label: "Szabadság", cls: "s-SZ" },
+    PI: { label: "Pihenős",   cls: "s-PI" }
   };
-}
+  const SHIFT_CODES = Object.keys(SHIFT_INFO);
 
-function loadState() {
-  try { return parseState(JSON.parse(localStorage.getItem("muszak"))) ?? defaultState(); }
-  catch (e) { return defaultState(); }
-}
-let state = loadState();
-function saveState() { localStorage.setItem("muszak", JSON.stringify(state)); }
+  const HOURS = {
+    DE: { Hétköznap: 7,  Szombat: 6,  Vasárnap: 7  },
+    DU: { Hétköznap: 6,  Szombat: 6,  Vasárnap: 6  },
+    EN: { Hétköznap: 13, Szombat: 14, Vasárnap: 13 },
+    BE: { Hétköznap: 0,  Szombat: 0,  Vasárnap: 0  },
+    SZ: { Hétköznap: 0,  Szombat: 0,  Vasárnap: 0  },
+    PI: { Hétköznap: 0,  Szombat: 0,  Vasárnap: 0  }
+  };
 
-// ===== LEFEDETTSÉG ÉS ELLENŐRZÉS =====
-function halfDayCount(di) {
-  let morning = 0, afternoon = 0;
-  if (RULES.fixedInCoverage && fixedHours(di) > 0) morning++;
-  state.workers.forEach(w => {
-    const c = w.shifts[di];
-    if (c === "DE" || c === "EN") morning++;   // EN = egész nap, mindkét félnapot lefedi
-    if (c === "DU" || c === "EN") afternoon++;
-  });
-  return { morning, afternoon };
-}
+  const RULES = {
+    minWeeklyHours: 30,      
+    minFullDays: 1,          
+    targetPerHalf: 2,        
+    fixedInCoverage: false   
+  };
 
-const covClass = n => n === 0 ? "cov-err" : n < RULES.targetPerHalf ? "cov-warn" : "cov-ok";
+  const FIXED_DEFAULT_DAYS = [0, 1, 2, 3, 4];
+  const FIXED_DEFAULT_NAME = "Pékné Erzsike";
+  const FIXED_DEFAULT_COLOR = "#f4cfdc";
+  const LEGACY = { A: "DE", B: "DU", C: "EN", SZ: "PI", BE: "BE" };
 
-function collectIssues() {
-  const out = [];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",");
+  const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const cleanName = (v, fallback) => String(v ?? "").trim().slice(0, 30) || fallback;
+  const getHours = (code, di) => HOURS[code]?.[DAY_TYPES[di]] ?? 0;
+  const total = w => w.shifts.reduce((s, c, di) => s + getHours(c, di), 0);
+  const fixedTotal = () => state.fixed.times.reduce((s, _, di) => s + fixedHours(di), 0);
 
-  DAYS.forEach((day, di) => {
-    const { morning, afternoon } = halfDayCount(di);
-    [["délelőtt", morning], ["délután", afternoon]].forEach(([part, n]) => {
-      if (n === 0) out.push({ level: "err", text: `${day} ${part}: nincs beosztva senki` });
-      else if (n < RULES.targetPerHalf) out.push({ level: "warn", text: `${day} ${part}: ${n} fő (ideális: ${RULES.targetPerHalf})` });
-    });
-  });
-
-  state.fixed.times.forEach((t, di) => {
-    const bad = (t.s && !t.e) || (!t.s && t.e) || (t.s && t.e && toMin(t.e) <= toMin(t.s));
-    if (bad) out.push({ level: "err", text: `${state.fixed.name}, ${DAYS[di]}: hibás időpont (a vége legyen a kezdés után)` });
-  });
-
-  state.workers.forEach(w => {
-    const t = total(w);
-    const full = w.shifts.filter(c => c === "EN").length;
-    if (RULES.minWeeklyHours > 0 && t < RULES.minWeeklyHours)
-      out.push({ level: "warn", text: `${w.name}: heti óra ${fmt(t)} (minimum ${RULES.minWeeklyHours})` });
-    if (full < RULES.minFullDays)
-      out.push({ level: "warn", text: `${w.name}: egésznap ${full} (minimum ${RULES.minFullDays})` });
-    w.shifts.forEach((c, di) => {
-      if (c === "EN" && di < 6 && !["PI", "SZ", "BE"].includes(w.shifts[di + 1]))
-        out.push({ level: "err", text: `${w.name}: ${DAYS[di]} egésznap után nincs pihenő (Pihenős, Szabadság vagy Beteg kell)` });
-    });
-  });
-
-  return out;
-}
-
-// ===== MEGJELENÍTÉS =====
-const tableEl = document.getElementById("tableContainer");
-const statusEl = document.getElementById("statusContainer");
-
-function render() {
-  renderTable();
-  renderStatus();
-}
-
-function renderTable() {
-  const fx = state.fixed;
-
-  const head = `
-    <tr>
-      <th class="name-col">Dolgozó</th>
-      ${DAYS.map((d, di) => `<th>${d}<small>${DAY_TYPES[di]}</small></th>`).join("")}
-      <th class="total-col">Összes óra</th>
-    </tr>`;
-
-  const fixedRow = `
-    <tr>
-      <td class="name-col" style="background:${tint(fx.color, 0.6)}">
-        <div class="name-wrap">
-          <input type="text" class="name-input" value="${esc(fx.name)}" data-fixed-name maxlength="30">
-        </div>
-        <div class="fixed-tag">fix <input type="color" value="${fx.color}" data-fixed-color title="Szín"></div>
-      </td>
-      ${DAYS.map((_, di) => {
-        const t = fx.times[di];
-        const h = fixedHours(di);
-        return `<td style="background:${tint(fx.color, 0.2)}">
-          <input type="time" class="fx-time" value="${esc(t.s)}" data-fx-time="${di}" data-edge="s" title="Kezdés">
-          <input type="time" class="fx-time" value="${esc(t.e)}" data-fx-time="${di}" data-edge="e" title="Vég">
-          <div class="hours ${h > 0 ? "has" : ""}">${h > 0 ? fmt(h) + " ó" : "szabad"}</div>
-        </td>`;
-      }).join("")}
-      <td class="total-col">${fmt(fixedTotal())} ó</td>
-    </tr>`;
-
-  const workerRows = state.workers.map((w, wi) => `
-    <tr>
-      <td class="name-col">
-        <div class="name-wrap">
-          <input type="text" class="name-input" value="${esc(w.name)}" data-wname="${wi}" maxlength="30">
-          <button class="danger" data-remove="${wi}" title="Dolgozó törlése">✕</button>
-        </div>
-      </td>
-      ${w.shifts.map((c, di) => {
-        const h = getHours(c, di);
-        return `<td>
-          <select class="shift ${SHIFT_INFO[c].cls}" data-wi="${wi}" data-di="${di}">
-            ${SHIFT_CODES.map(k => `<option value="${k}"${k === c ? " selected" : ""}>${SHIFT_INFO[k].label}</option>`).join("")}
-          </select>
-          <div class="hours ${h > 0 ? "has" : ""}">${h > 0 ? fmt(h) + " ó" : "–"}</div>
-        </td>`;
-      }).join("")}
-      <td class="total-col">${fmt(total(w))} ó</td>
-    </tr>`).join("");
-
-  const covRow = (label, key) => `
-    <tr>
-      <td class="name-col">${label}</td>
-      ${DAYS.map((_, di) => {
-        const n = halfDayCount(di)[key];
-        return `<td class="${covClass(n)}">${n}</td>`;
-      }).join("")}
-      <td class="total-col"></td>
-    </tr>`;
-
-  tableEl.innerHTML = `
-    <div class="table-wrap">
-      <table>
-        <thead>${head}</thead>
-        <tbody>${fixedRow}${workerRows}</tbody>
-        <tfoot>${covRow("Délelőtt (fő)", "morning")}${covRow("Délután (fő)", "afternoon")}</tfoot>
-      </table>
-    </div>
-    <div class="actions"><button onclick="addWorker()">+ Dolgozó hozzáadása</button></div>`;
-}
-
-function renderStatus() {
-  const issues = collectIssues();
-  const errs = issues.filter(i => i.level === "err").length;
-  const warns = issues.length - errs;
-
-  const summary = issues.length === 0
-    ? `<span class="sbox ok">✓ Minden szabály teljesül</span>`
-    : `${errs ? `<span class="sbox err">${errs} hiba</span>` : ""}${warns ? `<span class="sbox warn">${warns} figyelmeztetés</span>` : ""}`;
-
-  const list = issues.length
-    ? `<ul class="issues">${issues.map(i => `<li class="${i.level}">${esc(i.text)}</li>`).join("")}</ul>`
-    : "";
-
-  statusEl.innerHTML = `
-    <div class="summary">${summary}</div>
-    ${list}
-    <p class="rules">Szabályok: min. ${RULES.minWeeklyHours} óra/hét · min. ${RULES.minFullDays} egésznap · ${RULES.targetPerHalf} fő félnaponként · egésznap után Pihenős, Szabadság vagy Beteg. A fix dolgozóra a heti minimum és a pihenő szabály nem vonatkozik.</p>`;
-}
-
-// ===== ESEMÉNYEK =====
-function commit() {
-  saveState();
-  render();
-}
-
-// Választás, időpont, szín, névváltás befejezésekor (change)
-tableEl.addEventListener("change", e => {
-  const t = e.target;
-  if (t.matches("select.shift")) {
-    state.workers[+t.dataset.wi].shifts[+t.dataset.di] = t.value;
-  } else if (t.matches("[data-fx-time]")) {
-    state.fixed.times[+t.dataset.fxTime][t.dataset.edge] = t.value;
-  } else if (t.matches("[data-fixed-color]")) {
-    state.fixed.color = t.value;
-  } else if (t.matches("[data-fixed-name]")) {
-    state.fixed.name = cleanName(t.value, FIXED_DEFAULT_NAME);
-  } else if (t.matches("[data-wname]")) {
-    const wi = +t.dataset.wname;
-    state.workers[wi].name = cleanName(t.value, `Dolgozó ${wi + 1}`);
-  } else {
-    return;
+  function fixedHours(di) {
+    const t = state.fixed.times[di];
+    if (!t || !t.s || !t.e) return 0;
+    const diff = toMin(t.e) - toMin(t.s);
+    return diff > 0 ? diff / 60 : 0;
   }
-  commit();
-});
 
-// Névgépelés közben csak az ellenőrzés frissül, a mező nem veszít fókuszt
-tableEl.addEventListener("input", e => {
-  const t = e.target;
-  if (t.matches("[data-fixed-name]")) state.fixed.name = t.value.slice(0, 30);
-  else if (t.matches("[data-wname]")) state.workers[+t.dataset.wname].name = t.value.slice(0, 30);
-  else return;
-  saveState();
-  renderStatus();
-});
+  function tint(hex, share) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(c * share + 255 * (1 - share)));
+    return `rgb(${ch.join(",")})`;
+  }
 
-tableEl.addEventListener("click", e => {
-  const btn = e.target.closest("button[data-remove]");
-  if (btn) removeWorker(+btn.dataset.remove);
-});
+  function defaultState() {
+    return {
+      v: 3,
+      fixed: {
+        name: FIXED_DEFAULT_NAME,
+        color: FIXED_DEFAULT_COLOR,
+        times: DAYS.map((_, di) => FIXED_DEFAULT_DAYS.includes(di) ? { s: "03:00", e: "09:30" } : { s: "", e: "" })
+      },
+      workers: Array.from({ length: 6 }, (_, i) => ({ name: `Dolgozó ${i + 1}`, shifts: Array(7).fill("PI") }))
+    };
+  }
 
-function addWorker() {
-  state.workers.push({ name: `Dolgozó ${state.workers.length + 1}`, shifts: Array(7).fill("PI") });
-  commit();
-  const inputs = tableEl.querySelectorAll("[data-wname]");
-  const last = inputs[inputs.length - 1];
-  if (last) { last.focus(); last.select(); }
-}
+  function parseState(raw) {
+    if (!raw || !Array.isArray(raw.workers) || raw.workers.length === 0) return null;
+    const legacy = (raw.v ?? 1) < 2;
+    const workers = [];
+    for (let i = 0; i < raw.workers.length; i++) {
+      const w = raw.workers[i] ?? {};
+      if (!Array.isArray(w.shifts) || w.shifts.length !== 7) return null;
+      const shifts = w.shifts.map(c => legacy ? (LEGACY[c] ?? c) : c);
+      if (!shifts.every(c => SHIFT_CODES.includes(c))) return null;
+      workers.push({ name: cleanName(w.name, `Dolgozó ${i + 1}`), shifts });
+    }
+    const f = raw.fixed ?? {};
+    const times = Array.isArray(f.times) && f.times.length === 7
+      ? f.times.map(t => ({ s: String(t?.s ?? ""), e: String(t?.e ?? "") }))
+      : defaultState().fixed.times;
+    return {
+      v: 3,
+      fixed: {
+        name: cleanName(f.name ?? raw.fixedName, FIXED_DEFAULT_NAME),
+        color: /^#[0-9a-f]{6}$/i.test(f.color ?? "") ? f.color : FIXED_DEFAULT_COLOR,
+        times
+      },
+      workers
+    };
+  }
 
-function removeWorker(wi) {
-  if (state.workers.length <= 1) return alert("Legalább egy dolgozó kell.");
-  if (!confirm(`Törlöd: ${state.workers[wi].name}?`)) return;
-  state.workers.splice(wi, 1);
-  commit();
-}
-
-// ===== EXPORT / IMPORT / ALAPHELYZET =====
-function download(name, content, mime) {
-  const blob = new Blob(["\ufeff" + content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function exportCSV() {
-  const rows = [["Dolgozó", ...DAYS, "Összes óra"]];
-
-  rows.push([
-    state.fixed.name,
-    ...DAYS.map((_, di) => fixedHours(di) > 0 ? `${state.fixed.times[di].s}–${state.fixed.times[di].e}` : "–"),
-    fmt(fixedTotal())
-  ]);
-
-  state.workers.forEach(w => {
-    rows.push([w.name, ...w.shifts.map(c => SHIFT_INFO[c].label), fmt(total(w))]);
+  // ===== STATE ÉS FIREBASE SZINKRON =====
+  let state = defaultState();
+  
+  // Figyeljük a Firebase adatbázist valós időben
+  onValue(scheduleRef, (snapshot) => {
+    const data = snapshot.val();
+    if (data) {
+      const parsed = parseState(data);
+      if (parsed) state = parsed;
+    } else {
+      // Ha az adatbázis üres, feltöltjük az alaphelyzetet
+      set(scheduleRef, state);
+    }
+    
+    // Csak akkor rajzoljuk újra a táblázatot, ha épp nem gépelsz
+    const active = document.activeElement;
+    if (!active || (active.tagName !== 'INPUT' && active.tagName !== 'SELECT')) {
+      render();
+    } else {
+      renderStatus(); // Gépelés közben csak az ellenőrzést frissítjük
+    }
   });
 
-  rows.push(["Délelőtt (fő)", ...DAYS.map((_, di) => halfDayCount(di).morning), ""]);
-  rows.push(["Délután (fő)", ...DAYS.map((_, di) => halfDayCount(di).afternoon), ""]);
+  // Mentés a Firebase-be
+  function saveState() {
+    set(scheduleRef, state).catch(err => console.error("Firebase mentési hiba:", err));
+  }
 
-  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
-  download("beosztas.csv", csv, "text/csv;charset=utf-8");
-}
+  // ===== LEFEDETTSÉG ÉS ELLENŐRZÉS =====
+  function halfDayCount(di) {
+    let morning = 0, afternoon = 0;
+    if (RULES.fixedInCoverage && fixedHours(di) > 0) morning++;
+    state.workers.forEach(w => {
+      const c = w.shifts[di];
+      if (c === "DE" || c === "EN") morning++;
+      if (c === "DU" || c === "EN") afternoon++;
+    });
+    return { morning, afternoon };
+  }
 
-function exportJSON() {
-  download("beosztas.json", JSON.stringify(state, null, 2), "application/json");
-}
+  const covClass = n => n === 0 ? "cov-err" : n < RULES.targetPerHalf ? "cov-warn" : "cov-ok";
 
-function importJSON(e) {
-  const f = e.target.files[0];
-  if (!f) return;
-  const r = new FileReader();
-  r.onload = ev => {
-    let parsed = null;
-    try { parsed = parseState(JSON.parse(ev.target.result)); } catch (err) { parsed = null; }
-    if (!parsed) return alert("Hibás fájl.");
-    state = parsed;
+  function collectIssues() {
+    const out = [];
+    DAYS.forEach((day, di) => {
+      const { morning, afternoon } = halfDayCount(di);
+      [["délelőtt", morning], ["délután", afternoon]].forEach(([part, n]) => {
+        if (n === 0) out.push({ level: "err", text: `${day} ${part}: nincs beosztva senki` });
+        else if (n < RULES.targetPerHalf) out.push({ level: "warn", text: `${day} ${part}: ${n} fő (ideális: ${RULES.targetPerHalf})` });
+      });
+    });
+    state.fixed.times.forEach((t, di) => {
+      const bad = (t.s && !t.e) || (!t.s && t.e) || (t.s && t.e && toMin(t.e) <= toMin(t.s));
+      if (bad) out.push({ level: "err", text: `${state.fixed.name}, ${DAYS[di]}: hibás időpont (a vége legyen a kezdés után)` });
+    });
+    state.workers.forEach(w => {
+      const t = total(w);
+      const full = w.shifts.filter(c => c === "EN").length;
+      if (RULES.minWeeklyHours > 0 && t < RULES.minWeeklyHours)
+        out.push({ level: "warn", text: `${w.name}: heti óra ${fmt(t)} (minimum ${RULES.minWeeklyHours})` });
+      if (full < RULES.minFullDays)
+        out.push({ level: "warn", text: `${w.name}: egésznap ${full} (minimum ${RULES.minFullDays})` });
+      w.shifts.forEach((c, di) => {
+        if (c === "EN" && di < 6 && !["PI", "SZ", "BE"].includes(w.shifts[di + 1]))
+          out.push({ level: "err", text: `${w.name}: ${DAYS[di]} egésznap után nincs pihenő` });
+      });
+    });
+    return out;
+  }
+
+  const tableEl = document.getElementById("tableContainer");
+  const statusEl = document.getElementById("statusContainer");
+
+  function render() {
+    renderTable();
+    renderStatus();
+  }
+
+  function renderTable() {
+    const fx = state.fixed;
+    const head = `
+      <tr>
+        <th class="name-col">Dolgozó</th>
+        ${DAYS.map((d, di) => `<th>${d}<small>${DAY_TYPES[di]}</small></th>`).join("")}
+        <th class="total-col">Összes óra</th>
+      </tr>`;
+
+    const fixedRow = `
+      <tr>
+        <td class="name-col" style="background:${tint(fx.color, 0.6)}">
+          <div class="name-wrap">
+            <input type="text" class="name-input" value="${esc(fx.name)}" data-fixed-name maxlength="30">
+          </div>
+          <div class="fixed-tag">fix <input type="color" value="${fx.color}" data-fixed-color title="Szín"></div>
+        </td>
+        ${DAYS.map((_, di) => {
+          const t = fx.times[di];
+          const h = fixedHours(di);
+          return `<td style="background:${tint(fx.color, 0.2)}">
+            <input type="time" class="fx-time" value="${esc(t.s)}" data-fx-time="${di}" data-edge="s" title="Kezdés">
+            <input type="time" class="fx-time" value="${esc(t.e)}" data-fx-time="${di}" data-edge="e" title="Vég">
+            <div class="hours ${h > 0 ? "has" : ""}">${h > 0 ? fmt(h) + " ó" : "szabad"}</div>
+          </td>`;
+        }).join("")}
+        <td class="total-col">${fmt(fixedTotal())} ó</td>
+      </tr>`;
+
+    const workerRows = state.workers.map((w, wi) => `
+      <tr>
+        <td class="name-col">
+          <div class="name-wrap">
+            <input type="text" class="name-input" value="${esc(w.name)}" data-wname="${wi}" maxlength="30">
+            <button class="danger" data-remove="${wi}" title="Dolgozó törlése">✕</button>
+          </div>
+        </td>
+        ${w.shifts.map((c, di) => {
+          const h = getHours(c, di);
+          return `<td>
+            <select class="shift ${SHIFT_INFO[c].cls}" data-wi="${wi}" data-di="${di}">
+              ${SHIFT_CODES.map(k => `<option value="${k}"${k === c ? " selected" : ""}>${SHIFT_INFO[k].label}</option>`).join("")}
+            </select>
+            <div class="hours ${h > 0 ? "has" : ""}">${h > 0 ? fmt(h) + " ó" : "–"}</div>
+          </td>`;
+        }).join("")}
+        <td class="total-col">${fmt(total(w))} ó</td>
+      </tr>`).join("");
+
+    const covRow = (label, key) => `
+      <tr>
+        <td class="name-col">${label}</td>
+        ${DAYS.map((_, di) => {
+          const n = halfDayCount(di)[key];
+          return `<td class="${covClass(n)}">${n}</td>`;
+        }).join("")}
+        <td class="total-col"></td>
+      </tr>`;
+
+    tableEl.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>${head}</thead>
+          <tbody>${fixedRow}${workerRows}</tbody>
+          <tfoot>${covRow("Délelőtt (fő)", "morning")}${covRow("Délután (fő)", "afternoon")}</tfoot>
+        </table>
+      </div>
+      <div class="actions"><button onclick="addWorker()">+ Dolgozó hozzáadása</button></div>`;
+  }
+
+  function renderStatus() {
+    const issues = collectIssues();
+    const errs = issues.filter(i => i.level === "err").length;
+    const warns = issues.length - errs;
+    const summary = issues.length === 0
+      ? `<span class="sbox ok">✓ Minden szabály teljesül</span>`
+      : `${errs ? `<span class="sbox err">${errs} hiba</span>` : ""}${warns ? `<span class="sbox warn">${warns} figyelmeztetés</span>` : ""}`;
+    const list = issues.length
+      ? `<ul class="issues">${issues.map(i => `<li class="${i.level}">${esc(i.text)}</li>`).join("")}</ul>`
+      : "";
+
+    statusEl.innerHTML = `
+      <div class="summary">${summary}</div>
+      ${list}
+      <p class="rules">Szabályok: min. ${RULES.minWeeklyHours} óra/hét · min. ${RULES.minFullDays} egésznap · ${RULES.targetPerHalf} fő félnaponként · egésznap után Pihenős, Szabadság vagy Beteg.</p>`;
+  }
+
+  // ===== ESEMÉNYEK =====
+  function commit() {
+    saveState();
+    render();
+  }
+
+  tableEl.addEventListener("change", e => {
+    const t = e.target;
+    if (t.matches("select.shift")) {
+      state.workers[+t.dataset.wi].shifts[+t.dataset.di] = t.value;
+    } else if (t.matches("[data-fx-time]")) {
+      state.fixed.times[+t.dataset.fxTime][t.dataset.edge] = t.value;
+    } else if (t.matches("[data-fixed-color]")) {
+      state.fixed.color = t.value;
+    } else if (t.matches("[data-fixed-name]")) {
+      state.fixed.name = cleanName(t.value, FIXED_DEFAULT_NAME);
+    } else if (t.matches("[data-wname]")) {
+      const wi = +t.dataset.wname;
+      state.workers[wi].name = cleanName(t.value, `Dolgozó ${wi + 1}`);
+    } else {
+      return;
+    }
+    commit();
+  });
+
+  tableEl.addEventListener("input", e => {
+    const t = e.target;
+    if (t.matches("[data-fixed-name]")) state.fixed.name = t.value.slice(0, 30);
+    else if (t.matches("[data-wname]")) state.workers[+t.dataset.wname].name = t.value.slice(0, 30);
+    else return;
+    saveState();
+    renderStatus();
+  });
+
+  tableEl.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-remove]");
+    if (btn) removeWorker(+btn.dataset.remove);
+  });
+
+  window.addWorker = function() {
+    state.workers.push({ name: `Dolgozó ${state.workers.length + 1}`, shifts: Array(7).fill("PI") });
+    commit();
+    const inputs = tableEl.querySelectorAll("[data-wname]");
+    const last = inputs[inputs.length - 1];
+    if (last) { last.focus(); last.select(); }
+  };
+
+  window.removeWorker = function(wi) {
+    if (state.workers.length <= 1) return alert("Legalább egy dolgozó kell.");
+    if (!confirm(`Törlöd: ${state.workers[wi].name}?`)) return;
+    state.workers.splice(wi, 1);
     commit();
   };
-  r.readAsText(f);
-  e.target.value = "";
-}
-document.getElementById("importFile").addEventListener("change", importJSON);
 
-function resetAll() {
-  if (!confirm("Visszaállítod az alaphelyzetre? Minden adat törlődik.")) return;
-  state = defaultState();
-  commit();
-}
+  // ===== EXPORT / IMPORT / ALAPHELYZET =====
+  function download(name, content, mime) {
+    const blob = new Blob(["\ufeff" + content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
-// ===== INDÍTÁS =====
-render();
+  window.exportCSV = function() {
+    const rows = [["Dolgozó", ...DAYS, "Összes óra"]];
+    rows.push([
+      state.fixed.name,
+      ...DAYS.map((_, di) => fixedHours(di) > 0 ? `${state.fixed.times[di].s}–${state.fixed.times[di].e}` : "–"),
+      fmt(fixedTotal())
+    ]);
+    state.workers.forEach(w => {
+      rows.push([w.name, ...w.shifts.map(c => SHIFT_INFO[c].label), fmt(total(w))]);
+    });
+    rows.push(["Délelőtt (fő)", ...DAYS.map((_, di) => halfDayCount(di).morning), ""]);
+    rows.push(["Délután (fő)", ...DAYS.map((_, di) => halfDayCount(di).afternoon), ""]);
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
+    download("beosztas.csv", csv, "text/csv;charset=utf-8");
+  };
+
+  window.exportJSON = function() {
+    download("beosztas.json", JSON.stringify(state, null, 2), "application/json");
+  };
+
+  document.getElementById("importFile").addEventListener("change", function(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      let parsed = null;
+      try { parsed = parseState(JSON.parse(ev.target.result)); } catch (err) { parsed = null; }
+      if (!parsed) return alert("Hibás fájl.");
+      state = parsed;
+      commit();
+    };
+    r.readAsText(f);
+    e.target.value = "";
+  });
+
+  window.resetAll = function() {
+    if (!confirm("Visszaállítod az alaphelyzetre? Minden adat törlődik a felhőből is.")) return;
+    state = defaultState();
+    commit();
+  };
+
+  // Első betöltés kirajzolása (amíg a Firebase le nem kéri az adatot)
+  render();
 </script>
 </body>
 </html>
