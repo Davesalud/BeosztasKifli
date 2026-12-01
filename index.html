@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Műszakbeosztás</title>
+<title>Műszakbeosztás · Kiskifli Pékség & Bisztró</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
   :root {
     --primary: #3b6fb6;
     --primary-dark: #2c5a98;
-    --bg: #f2f4f8;
-    --card: #ffffff;
+    --bg: #f6f1e9;
     --border: #e2e6ee;
     --text: #1f2933;
     --muted: #6b7785;
@@ -18,31 +18,53 @@
     --err-bg: #fbdada;  --err: #a4272d;
   }
   * { box-sizing: border-box; }
+
   body { margin: 0; padding: 16px 10px 40px; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  /* Háttérkép: a sütős fotó halvány, félig átlátszó krémszínű rétegen, a kártyák mögött */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1;
+    background: linear-gradient(rgba(246,241,233,.9), rgba(246,241,233,.95)), url("banner.jpg") center / cover no-repeat;
+  }
   .container { max-width: 1200px; margin: 0 auto; }
 
-  header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo-box { background: #fff; border-radius: 12px; padding: 6px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  .logo-box img { height: 60px; width: auto; display: block; }
   header h1 { margin: 0; font-size: 22px; }
   header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .print-only { display: none; }
 
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(20,30,50,.05); }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(20,30,50,.06); }
   .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .card h2 { margin: 0; font-size: 16px; }
 
   button { font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer; }
-  button:hover { background: var(--primary-dark); }
+  button:hover:not(:disabled) { background: var(--primary-dark); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
   button.ghost { background: #fff; color: var(--text); border-color: var(--border); }
-  button.ghost:hover { background: #f5f7fb; }
+  button.ghost:hover:not(:disabled) { background: #f5f7fb; }
   button.danger { background: #fff; color: var(--err); border-color: #f0c3c5; padding: 4px 8px; font-size: 12px; }
-  button.danger:hover { background: var(--err-bg); }
+  button.danger:hover:not(:disabled) { background: var(--err-bg); }
   .toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
   .actions { margin-top: 12px; }
+
+  /* Hétválasztó */
+  .week-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .week-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .week-label { text-align: center; min-width: 230px; }
+  .week-label strong { display: block; font-size: 15px; }
+  .week-tag { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #dfe7f5; color: #3b5a8a; }
+  .week-tag[hidden] { display: none; }
+  .week-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .week-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
 
   .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .fixed-chip { background: #f4cfdc; color: #1f2933; }
   .hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
 
+  /* Műszak színek */
   .s-DE { background: #2e7d4f; color: #fff; }
   .s-DU { background: #7a5230; color: #fff; }
   .s-EN { background: #1f5fbf; color: #fff; }
@@ -50,6 +72,7 @@
   .s-SZ { background: #f2c230; color: #3a2e00; }
   .s-PI { background: #9aa1ab; color: #1f2933; }
 
+  /* Táblázat */
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 10px; }
   table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 900px; background: #fff; }
   th, td { padding: 6px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: center; vertical-align: middle; }
@@ -82,6 +105,7 @@
   .cov-warn { background: var(--warn-bg); color: var(--warn); }
   .cov-err { background: var(--err-bg); color: var(--err); }
 
+  /* Ellenőrzés */
   .summary { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .sbox { padding: 5px 10px; border-radius: 8px; font-weight: 600; font-size: 13px; }
   .sbox.ok { background: var(--ok-bg); color: var(--ok); }
@@ -91,15 +115,52 @@
   ul.issues li { font-size: 13px; padding: 6px 10px; border-radius: 6px; }
   ul.issues li.err { background: var(--err-bg); color: var(--err); }
   ul.issues li.warn { background: var(--warn-bg); color: var(--warn); }
-  .ok-badge { display: inline-block; background: var(--ok-bg); color: var(--ok); padding: 6px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; }
   .rules { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+
+  /* Visszajelzés */
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1f2933; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.25); z-index: 10; max-width: 90vw; text-align: center; }
+  .toast.err { background: var(--err); }
+  .toast[hidden] { display: none; }
+
+  /* PNG export: ezt a klónt rajzolja le a html2canvas */
+  .export-wrap { position: absolute; background: #fff; padding: 20px 24px; font-family: "Segoe UI", Arial, sans-serif; color: var(--text); font-size: 13px; }
+  .export-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+  .export-table { min-width: 0 !important; width: auto !important; }
+  .export-table .name-col { position: static; min-width: 150px; }
+  .export-table .img-chip { display: block; min-width: 96px; padding: 6px 4px; border-radius: 6px; font-size: 12px; font-weight: 700; text-align: center; }
+  .export-table .img-text { display: block; font-size: 12px; font-weight: 600; }
 
   @media (max-width: 600px) {
     header h1 { font-size: 20px; }
+    .logo-box img { height: 48px; }
     .card { padding: 12px; }
+    .week-label { min-width: 0; }
     .name-col { min-width: 130px; max-width: 130px; }
     select.shift { min-width: 86px; }
     input.fx-time { width: 86px; }
+  }
+
+  /* Nyomtatás */
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: #fff; padding: 0; font-size: 10px; }
+    body::before, .no-print, button, .hint, .toast { display: none !important; }
+    .print-only { display: block; font-size: 15px; margin: 0 0 8px; }
+    .container { max-width: none; }
+    header { margin-bottom: 6px; }
+    .logo-box { box-shadow: none; padding: 2px 6px; }
+    .logo-box img { height: 40px; }
+    .card { border: none; box-shadow: none; padding: 0; margin: 0 0 8px; border-radius: 0; background: #fff; }
+    .card h2 { font-size: 12px; }
+    .table-wrap { overflow: visible; border: none; }
+    table { min-width: 0 !important; width: 100%; font-size: 9px; }
+    th, td { padding: 3px 2px; }
+    .name-col { position: static; min-width: 0; max-width: none; width: 16%; }
+    select.shift { -webkit-appearance: none; appearance: none; border: none; min-width: 0; height: auto; padding: 2px 0; font-size: 9px; }
+    .hours { font-size: 8px; margin-top: 1px; }
+    .name-input { border: none; background: none; padding: 0; font-size: 9px; }
+    tr { break-inside: avoid; }
   }
 </style>
 </head>
@@ -107,18 +168,43 @@
 <div class="container">
 
   <header>
-    <div>
-      <h1>Műszakbeosztás</h1>
-      <p>Heti beosztás és lefedettség (Élő felhő szinkron)</p>
+    <div class="brand">
+      <div class="logo-box"><img src="logo.png" alt="Kiskifli Pékség & Bisztró" onerror="this.parentElement.style.display='none'"></div>
+      <div>
+        <h1>Műszakbeosztás</h1>
+        <p>Heti beosztás és lefedettség · élő felhő szinkron</p>
+      </div>
     </div>
-    <div class="toolbar">
-      <button class="ghost" onclick="exportCSV()">CSV</button>
-      <button class="ghost" onclick="exportJSON()">Mentés</button>
-      <button class="ghost" onclick="document.getElementById('importFile').click()">Betöltés</button>
-      <button class="ghost" onclick="resetAll()">Alaphelyzet</button>
+    <div class="toolbar no-print">
+      <button id="imgBtn">Kép mentése</button>
+      <button class="ghost" id="printBtn">Nyomtatás</button>
+      <button class="ghost" id="csvBtn">CSV</button>
+      <button class="ghost" id="jsonBtn">JSON mentés</button>
+      <button class="ghost" id="loadBtn">JSON betöltés</button>
+      <button class="ghost" id="resetBtn">Alaphelyzet</button>
       <input type="file" id="importFile" accept=".json" hidden>
     </div>
   </header>
+
+  <h2 class="print-only" id="printTitle"></h2>
+
+  <section class="card no-print">
+    <div class="week-bar">
+      <div class="week-nav">
+        <button class="ghost" id="prevWeek">◀ Előző hét</button>
+        <div class="week-label">
+          <strong id="weekRange">–</strong>
+          <span class="week-tag" id="weekTag" hidden></span>
+        </div>
+        <button class="ghost" id="nextWeek">Következő hét ▶</button>
+      </div>
+      <div class="week-actions">
+        <button class="ghost" id="thisWeek">Ez a hét</button>
+        <button id="copyPrev">Előző hét másolása ide</button>
+      </div>
+    </div>
+    <p class="week-note" id="weekNote"></p>
+  </section>
 
   <section class="card">
     <div class="card-head"><h2>Beosztás</h2></div>
@@ -132,18 +218,19 @@
       <span class="chip s-PI">Pihenős</span>
     </div>
     <div id="tableContainer"></div>
-    <p class="hint">Minden módosítás azonnal mentődik a felhőbe. Ha többen nyitjátok meg ugyanazt a linket, a változásokat egymásnál 1-2 másodpercen belül látni fogjátok.</p>
+    <p class="hint no-print">Minden módosítás azonnal mentődik a felhőbe. A hetek külön mentődnek, ezért a másik hét adatait nem írja felül. Ha többen nyitjátok ugyanazt a linket, a változásokat 1-2 másodpercen belül látjátok.</p>
   </section>
 
-  <section class="card">
+  <section class="card no-print">
     <div class="card-head"><h2>Ellenőrzés</h2></div>
     <div id="statusContainer"></div>
   </section>
 
 </div>
 
+<div id="toast" class="toast no-print" hidden></div>
+
 <script type="module">
-  // ===== FIREBASE BEÁLLÍTÁS =====
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -160,9 +247,9 @@
 
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
-  const scheduleRef = ref(db, 'beosztas');
+  const rootRef = ref(db, "beosztas");
 
-  // ===== ALAP LOGIKA =====
+  // ===== ALAPADATOK =====
   const DAYS = ["Hétfő","Kedd","Szerda","Csütörtök","Péntek","Szombat","Vasárnap"];
   const DAY_TYPES = ["Hétköznap","Hétköznap","Hétköznap","Hétköznap","Hétköznap","Szombat","Vasárnap"];
 
@@ -186,10 +273,10 @@
   };
 
   const RULES = {
-    minWeeklyHours: 30,      
-    minFullDays: 1,          
-    targetPerHalf: 2,        
-    fixedInCoverage: false   
+    minWeeklyHours: 30,
+    minFullDays: 1,
+    targetPerHalf: 2,
+    fixedInCoverage: false
   };
 
   const FIXED_DEFAULT_DAYS = [0, 1, 2, 3, 4];
@@ -197,12 +284,16 @@
   const FIXED_DEFAULT_COLOR = "#f4cfdc";
   const LEGACY = { A: "DE", B: "DU", C: "EN", SZ: "PI", BE: "BE" };
 
+  // ===== SEGÉDFÜGGVÉNYEK =====
+  const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",");
   const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
   const cleanName = (v, fallback) => String(v ?? "").trim().slice(0, 30) || fallback;
   const getHours = (code, di) => HOURS[code]?.[DAY_TYPES[di]] ?? 0;
   const total = w => w.shifts.reduce((s, c, di) => s + getHours(c, di), 0);
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const toArr = v => Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v) : []);
   const fixedTotal = () => state.fixed.times.reduce((s, _, di) => s + fixedHours(di), 0);
 
   function fixedHours(di) {
@@ -218,6 +309,17 @@
     return `rgb(${ch.join(",")})`;
   }
 
+  // ===== DÁTUM ÉS HÉT =====
+  const pad = n => String(n).padStart(2, "0");
+  const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const mondayOf = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -((x.getDay() + 6) % 7)); };
+  const thisWeekKey = () => keyOf(mondayOf(new Date()));
+  const fmtDate = d => d.toLocaleDateString("hu-HU", { year: "numeric", month: "long", day: "numeric" });
+  const weekLabel = key => { const s = parseKey(key); return `${fmtDate(s)} – ${fmtDate(addDays(s, 6))}`; };
+
+  // ===== ÁLLAPOT =====
   function defaultState() {
     return {
       v: 3,
@@ -231,19 +333,23 @@
   }
 
   function parseState(raw) {
-    if (!raw || !Array.isArray(raw.workers) || raw.workers.length === 0) return null;
+    if (!raw) return null;
+    const rawWorkers = toArr(raw.workers);
+    if (!rawWorkers.length) return null;
     const legacy = (raw.v ?? 1) < 2;
     const workers = [];
-    for (let i = 0; i < raw.workers.length; i++) {
-      const w = raw.workers[i] ?? {};
-      if (!Array.isArray(w.shifts) || w.shifts.length !== 7) return null;
-      const shifts = w.shifts.map(c => legacy ? (LEGACY[c] ?? c) : c);
-      if (!shifts.every(c => SHIFT_CODES.includes(c))) return null;
-      workers.push({ name: cleanName(w.name, `Dolgozó ${i + 1}`), shifts });
+    for (let i = 0; i < rawWorkers.length; i++) {
+      const w = rawWorkers[i] ?? {};
+      const shifts = toArr(w.shifts);
+      if (shifts.length !== 7) return null;
+      const codes = shifts.map(c => legacy ? (LEGACY[c] ?? c) : c);
+      if (!codes.every(c => SHIFT_CODES.includes(c))) return null;
+      workers.push({ name: cleanName(w.name, `Dolgozó ${i + 1}`), shifts: codes });
     }
     const f = raw.fixed ?? {};
-    const times = Array.isArray(f.times) && f.times.length === 7
-      ? f.times.map(t => ({ s: String(t?.s ?? ""), e: String(t?.e ?? "") }))
+    const rawTimes = toArr(f.times);
+    const times = rawTimes.length === 7
+      ? rawTimes.map(t => ({ s: String(t?.s ?? ""), e: String(t?.e ?? "") }))
       : defaultState().fixed.times;
     return {
       v: 3,
@@ -256,32 +362,99 @@
     };
   }
 
-  // ===== STATE ÉS FIREBASE SZINKRON =====
-  let state = defaultState();
-  
-  // Figyeljük a Firebase adatbázist valós időben
-  onValue(scheduleRef, (snapshot) => {
-    const data = snapshot.val();
-    if (data) {
-      const parsed = parseState(data);
-      if (parsed) state = parsed;
-    } else {
-      // Ha az adatbázis üres, feltöltjük az alaphelyzetet
-      set(scheduleRef, state);
+  let weeks = {};                 // mentett hetek: { "2026-11-30": állapot, ... }
+  let currentKey = thisWeekKey(); // a kiválasztott hét hétfője
+  let state = defaultState();     // a kiválasztott hét munkapéldánya
+  let toastTimer;
+
+  // ===== FIREBASE =====
+  function saveWeek(key, data) {
+    return set(ref(db, `beosztas/hetek/${key}`), data).catch(err => {
+      console.error("Firebase mentési hiba:", err);
+      toast("A mentés nem sikerült: " + err.message, "err");
+    });
+  }
+
+  onValue(rootRef, snap => {
+    const data = snap.val();
+
+    // Régi, hét nélküli adat: átmigrálás az aktuális hétre
+    if (data && !data.hetek && data.workers) {
+      const legacy = parseState(data) ?? defaultState();
+      set(rootRef, { hetek: { [thisWeekKey()]: legacy } })
+        .catch(err => toast("A régi adat átmigrálása nem sikerült: " + err.message, "err"));
+      return;
     }
-    
-    // Csak akkor rajzoljuk újra a táblázatot, ha épp nem gépelsz
-    const active = document.activeElement;
-    if (!active || (active.tagName !== 'INPUT' && active.tagName !== 'SELECT')) {
-      render();
-    } else {
-      renderStatus(); // Gépelés közben csak az ellenőrzést frissítjük
+
+    // Üres adatbázis: az aktuális hét alapértelmezett beosztással indul
+    if (!data) {
+      saveWeek(thisWeekKey(), defaultState());
+      return;
     }
+
+    weeks = {};
+    Object.entries(data.hetek ?? {}).forEach(([key, val]) => {
+      const p = parseState(val);
+      if (p) weeks[key] = p;
+    });
+
+    loadCurrentWeek();
+    refresh();
+  }, err => {
+    console.error(err);
+    toast("Nem sikerült kapcsolódni az adatbázishoz.", "err");
   });
 
-  // Mentés a Firebase-be
-  function saveState() {
-    set(scheduleRef, state).catch(err => console.error("Firebase mentési hiba:", err));
+  function loadCurrentWeek() {
+    state = weeks[currentKey] ? clone(weeks[currentKey]) : defaultState();
+  }
+
+  function commit() {
+    saveWeek(currentKey, state);
+    render();
+    updateWeekBar();
+  }
+
+  // Szerkesztés közben nem rajzolunk újra a táblázatot, hogy a mező ne veszítse el a fókuszt
+  function refresh() {
+    updateWeekBar();
+    const a = document.activeElement;
+    if (a && (a.tagName === "INPUT" || a.tagName === "SELECT")) renderStatus();
+    else render();
+  }
+
+  // ===== HÉTVÁLTÁS =====
+  function goToWeek(key) {
+    currentKey = key;
+    loadCurrentWeek();
+    render();
+    updateWeekBar();
+  }
+
+  function updateWeekBar() {
+    const hasData = !!weeks[currentKey];
+    const prevKey = keyOf(addDays(parseKey(currentKey), -7));
+    const diff = Math.round((parseKey(currentKey) - parseKey(thisWeekKey())) / (7 * 864e5));
+    const tagNames = { "-1": "Előző hét", "0": "Ez a hét", "1": "Következő hét" };
+    const tagText = tagNames[diff] ?? "";
+
+    $("weekRange").textContent = weekLabel(currentKey);
+    $("weekTag").textContent = tagText;
+    $("weekTag").hidden = !tagText;
+    $("weekNote").textContent = hasData ? "" : "Ehhez a héthez még nincs mentett beosztás. Az első módosítás létrehozza.";
+    $("copyPrev").disabled = !weeks[prevKey];
+    $("copyPrev").title = weeks[prevKey] ? "" : "Nincs mentett előző hét";
+    $("printTitle").textContent = `Műszakbeosztás · ${weekLabel(currentKey)}`;
+  }
+
+  function copyPreviousWeek() {
+    const prevKey = keyOf(addDays(parseKey(currentKey), -7));
+    const prev = weeks[prevKey];
+    if (!prev) return toast(`Nincs mentett beosztás az előző héten (${weekLabel(prevKey)}).`, "err");
+    if (!confirm(`Az aktuális hét (${weekLabel(currentKey)}) beosztását felülírja az előző hét beosztása. Folytatod?`)) return;
+    state = clone(prev);
+    commit();
+    toast("Előző hét átmásolva ide.");
   }
 
   // ===== LEFEDETTSÉG ÉS ELLENŐRZÉS =====
@@ -300,6 +473,7 @@
 
   function collectIssues() {
     const out = [];
+
     DAYS.forEach((day, di) => {
       const { morning, afternoon } = halfDayCount(di);
       [["délelőtt", morning], ["délután", afternoon]].forEach(([part, n]) => {
@@ -307,10 +481,12 @@
         else if (n < RULES.targetPerHalf) out.push({ level: "warn", text: `${day} ${part}: ${n} fő (ideális: ${RULES.targetPerHalf})` });
       });
     });
+
     state.fixed.times.forEach((t, di) => {
       const bad = (t.s && !t.e) || (!t.s && t.e) || (t.s && t.e && toMin(t.e) <= toMin(t.s));
       if (bad) out.push({ level: "err", text: `${state.fixed.name}, ${DAYS[di]}: hibás időpont (a vége legyen a kezdés után)` });
     });
+
     state.workers.forEach(w => {
       const t = total(w);
       const full = w.shifts.filter(c => c === "EN").length;
@@ -323,11 +499,13 @@
           out.push({ level: "err", text: `${w.name}: ${DAYS[di]} egésznap után nincs pihenő` });
       });
     });
+
     return out;
   }
 
-  const tableEl = document.getElementById("tableContainer");
-  const statusEl = document.getElementById("statusContainer");
+  // ===== MEGJELENÍTÉS =====
+  const tableEl = $("tableContainer");
+  const statusEl = $("statusContainer");
 
   function render() {
     renderTable();
@@ -336,6 +514,7 @@
 
   function renderTable() {
     const fx = state.fixed;
+
     const head = `
       <tr>
         <th class="name-col">Dolgozó</th>
@@ -401,16 +580,18 @@
           <tfoot>${covRow("Délelőtt (fő)", "morning")}${covRow("Délután (fő)", "afternoon")}</tfoot>
         </table>
       </div>
-      <div class="actions"><button onclick="addWorker()">+ Dolgozó hozzáadása</button></div>`;
+      <div class="actions no-print"><button id="addWorkerBtn">+ Dolgozó hozzáadása</button></div>`;
   }
 
   function renderStatus() {
     const issues = collectIssues();
     const errs = issues.filter(i => i.level === "err").length;
     const warns = issues.length - errs;
+
     const summary = issues.length === 0
       ? `<span class="sbox ok">✓ Minden szabály teljesül</span>`
       : `${errs ? `<span class="sbox err">${errs} hiba</span>` : ""}${warns ? `<span class="sbox warn">${warns} figyelmeztetés</span>` : ""}`;
+
     const list = issues.length
       ? `<ul class="issues">${issues.map(i => `<li class="${i.level}">${esc(i.text)}</li>`).join("")}</ul>`
       : "";
@@ -421,12 +602,16 @@
       <p class="rules">Szabályok: min. ${RULES.minWeeklyHours} óra/hét · min. ${RULES.minFullDays} egésznap · ${RULES.targetPerHalf} fő félnaponként · egésznap után Pihenős, Szabadság vagy Beteg.</p>`;
   }
 
-  // ===== ESEMÉNYEK =====
-  function commit() {
-    saveState();
-    render();
+  function toast(msg, type = "ok") {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "toast no-print" + (type === "err" ? " err" : "");
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
   }
 
+  // ===== ESEMÉNYEK A TÁBLÁZATBAN =====
   tableEl.addEventListener("change", e => {
     const t = e.target;
     if (t.matches("select.shift")) {
@@ -451,29 +636,104 @@
     if (t.matches("[data-fixed-name]")) state.fixed.name = t.value.slice(0, 30);
     else if (t.matches("[data-wname]")) state.workers[+t.dataset.wname].name = t.value.slice(0, 30);
     else return;
-    saveState();
     renderStatus();
   });
 
   tableEl.addEventListener("click", e => {
-    const btn = e.target.closest("button[data-remove]");
-    if (btn) removeWorker(+btn.dataset.remove);
+    const rm = e.target.closest("button[data-remove]");
+    if (rm) return removeWorker(+rm.dataset.remove);
+    if (e.target.closest("#addWorkerBtn")) addWorker();
   });
 
-  window.addWorker = function() {
+  function addWorker() {
     state.workers.push({ name: `Dolgozó ${state.workers.length + 1}`, shifts: Array(7).fill("PI") });
     commit();
     const inputs = tableEl.querySelectorAll("[data-wname]");
     const last = inputs[inputs.length - 1];
     if (last) { last.focus(); last.select(); }
-  };
+  }
 
-  window.removeWorker = function(wi) {
-    if (state.workers.length <= 1) return alert("Legalább egy dolgozó kell.");
+  function removeWorker(wi) {
+    if (state.workers.length <= 1) return toast("Legalább egy dolgozó kell.", "err");
     if (!confirm(`Törlöd: ${state.workers[wi].name}?`)) return;
     state.workers.splice(wi, 1);
     commit();
-  };
+  }
+
+  // ===== PNG KÉP =====
+  function buildExportNode(table) {
+    const node = document.createElement("div");
+    node.className = "export-wrap";
+    node.style.left = "-10000px";
+    node.style.top = "0";
+
+    const title = document.createElement("div");
+    title.className = "export-title";
+    title.textContent = `Műszakbeosztás · ${weekLabel(currentKey)}`;
+
+    const copy = table.cloneNode(true);
+    copy.classList.add("export-table");
+    copy.querySelectorAll("button, input[type=color]").forEach(el => el.remove());
+
+    // Választók helyére a kiválasztott műszak neve kerül színes címkeként
+    copy.querySelectorAll("select").forEach(sel => {
+      const code = state.workers[+sel.dataset.wi].shifts[+sel.dataset.di];
+      const span = document.createElement("span");
+      span.className = `img-chip ${SHIFT_INFO[code].cls}`;
+      span.textContent = SHIFT_INFO[code].label;
+      sel.replaceWith(span);
+    });
+
+    // Beviteli mezők helyére sima szöveg kerül
+    copy.querySelectorAll("input").forEach(inp => {
+      const span = document.createElement("span");
+      span.className = "img-text";
+      span.textContent = inp.value || "–";
+      inp.replaceWith(span);
+    });
+
+    node.append(title, copy);
+    return node;
+  }
+
+  async function saveImage() {
+    const table = tableEl.querySelector("table");
+    if (!table) return toast("Nincs megjeleníthető táblázat.", "err");
+    if (typeof window.html2canvas !== "function") {
+      return toast("A képkészítő modul nem töltődött be. Ellenőrizd az internetkapcsolatot.", "err");
+    }
+
+    const btn = $("imgBtn");
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Kép mentése...";
+
+    const node = buildExportNode(table);
+    document.body.appendChild(node);
+
+    try {
+      const canvas = await window.html2canvas(node, { scale: 2, backgroundColor: "#ffffff", logging: false });
+      const blob = await new Promise((resolve, reject) =>
+        canvas.toBlob(b => (b ? resolve(b) : reject(new Error("a kép üres lett"))), "image/png")
+      );
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `beosztas_${currentKey}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast("Kép elmentve.");
+    } catch (err) {
+      console.error(err);
+      toast("Nem sikerült a kép mentése: " + err.message, "err");
+    } finally {
+      node.remove();
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
 
   // ===== EXPORT / IMPORT / ALAPHELYZET =====
   function download(name, content, mime) {
@@ -482,53 +742,69 @@
     const a = document.createElement("a");
     a.href = url;
     a.download = name;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
-  window.exportCSV = function() {
+  function exportCSV() {
     const rows = [["Dolgozó", ...DAYS, "Összes óra"]];
     rows.push([
       state.fixed.name,
       ...DAYS.map((_, di) => fixedHours(di) > 0 ? `${state.fixed.times[di].s}–${state.fixed.times[di].e}` : "–"),
       fmt(fixedTotal())
     ]);
-    state.workers.forEach(w => {
-      rows.push([w.name, ...w.shifts.map(c => SHIFT_INFO[c].label), fmt(total(w))]);
-    });
+    state.workers.forEach(w => rows.push([w.name, ...w.shifts.map(c => SHIFT_INFO[c].label), fmt(total(w))]));
     rows.push(["Délelőtt (fő)", ...DAYS.map((_, di) => halfDayCount(di).morning), ""]);
     rows.push(["Délután (fő)", ...DAYS.map((_, di) => halfDayCount(di).afternoon), ""]);
     const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
-    download("beosztas.csv", csv, "text/csv;charset=utf-8");
-  };
+    download(`beosztas_${currentKey}.csv`, csv, "text/csv;charset=utf-8");
+  }
 
-  window.exportJSON = function() {
-    download("beosztas.json", JSON.stringify(state, null, 2), "application/json");
-  };
+  function exportJSON() {
+    download(`beosztas_${currentKey}.json`, JSON.stringify(state, null, 2), "application/json");
+  }
 
-  document.getElementById("importFile").addEventListener("change", function(e) {
+  function importJSON(e) {
     const f = e.target.files[0];
     if (!f) return;
     const r = new FileReader();
     r.onload = ev => {
       let parsed = null;
-      try { parsed = parseState(JSON.parse(ev.target.result)); } catch (err) { parsed = null; }
-      if (!parsed) return alert("Hibás fájl.");
+      try { parsed = parseState(JSON.parse(ev.target.result)); } catch { parsed = null; }
+      if (!parsed) return toast("Hibás fájl.", "err");
       state = parsed;
       commit();
+      toast("Betöltve az aktuális hétre.");
     };
     r.readAsText(f);
     e.target.value = "";
-  });
+  }
 
-  window.resetAll = function() {
-    if (!confirm("Visszaállítod az alaphelyzetre? Minden adat törlődik a felhőből is.")) return;
+  function resetWeek() {
+    if (!confirm(`Visszaállítod az alaphelyzetre ezt a hetet (${weekLabel(currentKey)})? A felhőben is törlődik a módosítás.`)) return;
     state = defaultState();
     commit();
-  };
+  }
 
-  // Első betöltés kirajzolása (amíg a Firebase le nem kéri az adatot)
+  // ===== GOMBOK =====
+  $("imgBtn").addEventListener("click", saveImage);
+  $("printBtn").addEventListener("click", () => window.print());
+  $("csvBtn").addEventListener("click", exportCSV);
+  $("jsonBtn").addEventListener("click", exportJSON);
+  $("loadBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", importJSON);
+  $("resetBtn").addEventListener("click", resetWeek);
+  $("prevWeek").addEventListener("click", () => goToWeek(keyOf(addDays(parseKey(currentKey), -7))));
+  $("nextWeek").addEventListener("click", () => goToWeek(keyOf(addDays(parseKey(currentKey), 7))));
+  $("thisWeek").addEventListener("click", () => goToWeek(thisWeekKey()));
+  $("copyPrev").addEventListener("click", copyPreviousWeek);
+
+  // ===== INDÍTÁS =====
+  loadCurrentWeek();
   render();
+  updateWeekBar();
 </script>
 </body>
 </html>
