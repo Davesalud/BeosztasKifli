@@ -17,29 +17,30 @@
     --warn-bg: #fff1c2; --warn: #8a5d00;
     --err-bg: #fbdada;  --err: #a4272d;
     --today: #f5b301;
+    --bj-bg: #fff3d6;   --bj-text: #6b4a00; --bj-border: #e0b64d;
   }
   * { box-sizing: border-box; }
 
-  body { margin: 0; padding: 16px 10px 40px; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  body { margin: 0; padding: 14px 10px 36px; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
   body::before {
     content: ""; position: fixed; inset: 0; z-index: -1;
     background: linear-gradient(rgba(246,241,233,.9), rgba(246,241,233,.95)), url("banner.jpg") center / cover no-repeat;
   }
   .container { max-width: 1200px; margin: 0 auto; }
 
-  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
-  .brand { display: flex; align-items: center; gap: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
   .logo-box { background: #fff; border-radius: 12px; padding: 6px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
-  .logo-box img { height: 60px; width: auto; display: block; }
-  header h1 { margin: 0; font-size: 22px; }
+  .logo-box img { height: 56px; width: auto; display: block; }
+  header h1 { margin: 0; font-size: 21px; }
   header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
   .print-only { display: none; }
 
-  .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(20,30,50,.06); }
-  .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-  .card h2 { margin: 0; font-size: 16px; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(20,30,50,.06); }
+  .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .card h2 { margin: 0; font-size: 15px; }
 
-  button { font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer; }
+  button { font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer; }
   button:hover:not(:disabled) { background: var(--primary-dark); }
   button:disabled { opacity: .5; cursor: not-allowed; }
   button.ghost { background: #fff; color: var(--text); border-color: var(--border); }
@@ -47,7 +48,7 @@
   button.danger { background: #fff; color: var(--err); border-color: #f0c3c5; padding: 4px 8px; font-size: 12px; }
   button.danger:hover:not(:disabled) { background: var(--err-bg); }
   .toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
-  .actions { margin-top: 12px; }
+  .actions { margin-top: 10px; }
 
   /* Hétválasztó */
   .week-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
@@ -59,8 +60,8 @@
   .week-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   .week-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
 
-  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-  .chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
 
   /* Műszak színek */
@@ -74,18 +75,18 @@
   /* Táblázat */
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 10px; }
   table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 900px; background: #fff; }
-  th, td { padding: 6px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: center; vertical-align: middle; }
+  th, td { padding: 5px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: center; vertical-align: middle; }
   thead th { background: var(--primary); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
   thead th small { display: block; font-weight: 400; font-size: 10px; opacity: .85; }
   thead th.total-col { background: var(--primary-dark); }
 
-  .name-col { position: sticky; left: 0; z-index: 2; background: #fff; min-width: 150px; max-width: 150px; text-align: left; }
+  .name-col { position: sticky; left: 0; z-index: 2; background: #fff; min-width: 170px; max-width: 170px; text-align: left; }
   thead th.name-col { z-index: 3; background: var(--primary); color: #fff; text-align: center; }
   tfoot .name-col { background: #f7f9fc; font-weight: 700; }
   .total-col { background: #f7f9fc; font-weight: 700; white-space: nowrap; }
   .extra-note { font-size: 10px; color: var(--muted); font-weight: 500; }
 
-  /* Aktuális nap kiemelése */
+  /* Aktuális nap */
   .today-col { background-image: linear-gradient(rgba(245,179,1,.16), rgba(245,179,1,.16)); box-shadow: inset 0 0 0 2px var(--today); }
   thead th.today-col { background: var(--today); color: #3a2a00; background-image: none; box-shadow: none; }
   thead th.today-col small { opacity: 1; font-weight: 700; }
@@ -93,47 +94,45 @@
   .name-wrap { display: flex; align-items: center; gap: 4px; }
   .name-input { flex: 1; min-width: 0; font: inherit; font-weight: 600; font-size: 13px; padding: 6px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
   .name-input:focus { outline: 2px solid var(--primary); border-color: transparent; }
-  .fixed-tag { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-  input[type=color] { width: 34px; height: 22px; border: 1px solid var(--border); border-radius: 4px; padding: 0; background: none; cursor: pointer; }
-  .tm { width: 84px; font: inherit; font-size: 11px; padding: 2px 3px; border: 1px solid rgba(0,0,0,.15); border-radius: 5px; background: #fff; }
 
-  select.shift { display: block; width: 100%; min-width: 92px; height: 34px; margin: 0 auto; padding: 0 4px; border: 1px solid rgba(0,0,0,.15); border-radius: 6px; font: inherit; font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; }
+  /* Fix dolgozó beállításai */
+  .fx-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .fx-settings input[type=color] { width: 26px; height: 24px; border: 1px solid var(--border); border-radius: 4px; padding: 0; background: none; cursor: pointer; flex: none; }
+  .tsel { font: inherit; font-size: 11px; padding: 3px 2px; border: 1px solid rgba(0,0,0,.15); border-radius: 6px; background: #fff; width: 62px; cursor: pointer; }
+  .fx-settings .dash { color: var(--muted); font-size: 12px; }
+
+  select.shift { display: block; width: 100%; min-width: 92px; height: 32px; margin: 0 auto; padding: 0 4px; border: 1px solid rgba(0,0,0,.15); border-radius: 6px; font: inherit; font-size: 12px; font-weight: 700; text-align: center; cursor: pointer; }
   select.shift option { background: #fff; color: #1f2933; }
   select.shift:focus { outline: 2px solid var(--primary); }
 
   .hours { font-size: 11px; color: #aab2bd; margin-top: 3px; }
   .hours.has { color: var(--text); font-weight: 600; }
 
-  /* Beugrós a cellában */
-  .bj-box { margin-top: 4px; display: grid; gap: 2px; }
-  .bj-label { font-size: 10px; color: var(--muted); }
-  .bj-box input[type=time] { width: 100%; font: inherit; font-size: 11px; padding: 2px 3px; border: 1px solid rgba(0,0,0,.15); border-radius: 5px; background: #fff; }
-  .bj-tag { margin-top: 4px; font-size: 11px; background: #fff3d6; border: 1px dashed #d9a400; border-radius: 6px; padding: 3px 4px; display: flex; align-items: center; justify-content: space-between; gap: 4px; color: #6b4a00; }
-  .bj-tag button { padding: 0 5px; font-size: 11px; border-radius: 4px; background: #fff; color: var(--err); border: 1px solid #f0c3c5; }
-  .bj-tag button:hover:not(:disabled) { background: var(--err-bg); }
+  /* Beugrós címke a cellában (csak megjelenítés) */
+  .bj-list { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+  .bj-chip { display: inline-block; font-size: 11px; font-weight: 700; background: var(--bj-bg); color: var(--bj-text); border: 1px dashed var(--bj-border); border-radius: 6px; padding: 2px 5px; white-space: nowrap; }
 
-  td.cov-ok, td.cov-warn, td.cov-err { font-weight: 700; font-size: 13px; padding: 8px 6px; }
+  td.cov-ok, td.cov-warn, td.cov-err { font-weight: 700; font-size: 13px; padding: 7px 5px; }
   .cov-ok { background-color: var(--ok-bg); color: var(--ok); }
   .cov-warn { background-color: var(--warn-bg); color: var(--warn); }
   .cov-err { background-color: var(--err-bg); color: var(--err); }
 
-  /* Listán kívüli beugrós sorok */
-  .extra-row { display: grid; grid-template-columns: 1.5fr 1fr 100px 100px 70px 32px; gap: 6px; align-items: center; margin-bottom: 8px; }
-  .extra-row input[type=time] { width: 100%; font: inherit; font-size: 12px; padding: 5px; border: 1px solid rgba(0,0,0,.15); border-radius: 6px; background: #fff; }
-  .day-sel { font: inherit; font-size: 13px; padding: 6px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
-  .extra-sum { font-size: 13px; margin-top: 4px; text-align: right; }
+  /* Beugrós lista */
+  .extra-row { display: grid; grid-template-columns: minmax(120px, 1.5fr) minmax(100px, 1fr) 96px 96px 60px 30px; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .extra-row input[type=time], .extra-row .name-input, .day-sel { width: 100%; font: inherit; font-size: 13px; padding: 6px; border: 1px solid rgba(0,0,0,.15); border-radius: 6px; background: #fff; }
+  .extra-sum { font-size: 13px; margin-top: 6px; text-align: right; }
 
   /* Ellenőrzés */
-  .summary { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-  .sbox { padding: 5px 10px; border-radius: 8px; font-weight: 600; font-size: 13px; }
+  .summary { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .sbox { padding: 4px 10px; border-radius: 8px; font-weight: 600; font-size: 13px; }
   .sbox.ok { background: var(--ok-bg); color: var(--ok); }
   .sbox.err { background: var(--err-bg); color: var(--err); }
   .sbox.warn { background: var(--warn-bg); color: var(--warn); }
-  ul.issues { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
-  ul.issues li { font-size: 13px; padding: 6px 10px; border-radius: 6px; }
+  ul.issues { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  ul.issues li { font-size: 13px; padding: 5px 10px; border-radius: 6px; }
   ul.issues li.err { background: var(--err-bg); color: var(--err); }
   ul.issues li.warn { background: var(--warn-bg); color: var(--warn); }
-  .rules { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+  .rules { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
 
   /* Visszajelzés */
   .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1f2933; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.25); z-index: 10; max-width: 90vw; text-align: center; }
@@ -144,18 +143,18 @@
   .export-wrap { position: absolute; background: #fff; padding: 20px 24px; font-family: "Segoe UI", Arial, sans-serif; color: var(--text); font-size: 13px; }
   .export-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
   .export-table { min-width: 0 !important; width: auto !important; }
-  .export-table .name-col { position: static; min-width: 150px; }
+  .export-table .name-col { position: static; min-width: 170px; }
   .export-table .img-chip { display: block; min-width: 96px; padding: 6px 4px; border-radius: 6px; font-size: 12px; font-weight: 700; text-align: center; }
   .export-table .img-text { display: block; font-size: 12px; font-weight: 600; }
 
   @media (max-width: 600px) {
     header h1 { font-size: 20px; }
-    .logo-box img { height: 48px; }
-    .card { padding: 12px; }
+    .logo-box img { height: 46px; }
+    .card { padding: 10px; }
     .week-label { min-width: 0; }
-    .name-col { min-width: 130px; max-width: 130px; }
-    select.shift { min-width: 86px; }
-    .tm { width: 76px; }
+    .name-col { min-width: 140px; max-width: 140px; }
+    select.shift { min-width: 84px; }
+    .tsel { width: 56px; }
     .extra-row { grid-template-columns: 1fr 1fr; }
     .extra-row > :nth-child(-n+2) { grid-column: 1 / -1; }
   }
@@ -178,6 +177,7 @@
     th, td { padding: 3px 2px; }
     .name-col { position: static; min-width: 0; max-width: none; width: 16%; }
     select.shift { -webkit-appearance: none; appearance: none; border: none; min-width: 0; height: auto; padding: 2px 0; font-size: 9px; }
+    .tsel { border: none; padding: 0; font-size: 9px; width: auto; }
     .hours { font-size: 8px; margin-top: 1px; }
     .name-input { border: none; background: none; padding: 0; font-size: 9px; }
     tr { break-inside: avoid; }
@@ -226,19 +226,21 @@
   </section>
 
   <section class="card">
-    <div class="card-head"><h2>Beosztás</h2></div>
-    <div class="legend" id="legend"></div>
+    <div class="card-head">
+      <h2>Beosztás</h2>
+      <div class="legend" id="legend"></div>
+    </div>
     <div id="tableContainer"></div>
-    <p class="hint no-print">Minden módosítás azonnal mentődik a felhőbe. A sárga oszlop a mai napot jelöli. Pihenős napnál a cellában, a "Beugrós" mezőkben add meg a tól–ig időpontot. Erzsike színét és kezdés–vég idejét a nevénél tudod átírni.</p>
+    <p class="hint no-print">Minden módosítás azonnal mentődik. A sárga oszlop a mai nap. A beugrós időket a lenti „Beugrós” részben add meg, a táblázatban a megfelelő napon jelennek meg.</p>
   </section>
 
   <section class="card no-print">
     <div class="card-head">
-      <h2>Listán kívüli beugrós</h2>
-      <button class="ghost" id="addExtraBtn">+ sor</button>
+      <h2>Beugrós</h2>
+      <button class="ghost" id="addExtraBtn">+ beugrós</button>
     </div>
     <div id="extrasContainer"></div>
-    <p class="hint">Ez a rész azoknak szól, akik nincsenek a táblázatban. A táblázatban szereplő dolgozóknál a pihenős napjuk cellájában add meg a beugrós időt. Az óra a névvel egyező dolgozó heti összes óráihoz adódik.</p>
+    <p class="hint">Írd be a dolgozó nevét (a listából választhatsz), a napot és a tól–ig időpontot. A beugrós órák a dolgozó heti összesített óraszámához adódnak.</p>
   </section>
 
   <section class="card no-print">
@@ -282,7 +284,7 @@
     PI: { label: "Pihenős",   cls: "s-PI" }
   };
   const SHIFT_CODES = Object.keys(SHIFT_INFO);
-  const FX = "FX"; // a fix dolgozó műszaka (az időpontja a nevénél áll)
+  const FX = "FX"; // a fix dolgozó műszaka (az időpontja a dolgozó sorában áll)
 
   const HOURS = {
     DE: { Hétköznap: 7,  Szombat: 6,  Vasárnap: 7  },
@@ -304,10 +306,12 @@
   const FIXED_COLOR = "#f4cfdc";
   const FIXED_START = "03:00";
   const FIXED_END = "09:30";
+  const TIME_STEP = 15; // perc, a legördülő időpontok lépésköze
   const LEGACY = { A: "DE", B: "DU", C: "EN", SZ: "PI", BE: "BE" };
 
   // ===== SEGÉDFÜGGVÉNYEK =====
   const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, "0");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",");
   const validTime = t => /^\d{2}:\d{2}$/.test(t ?? "");
@@ -317,17 +321,14 @@
   const normName = v => String(v ?? "").trim().toLowerCase();
   const clone = o => JSON.parse(JSON.stringify(o));
   const toArr = v => Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v) : []);
-  const emptyBj = () => Array(7).fill(null);
 
-  // Beugrós tartomány a dolgozó adott napjára: { from, to } vagy null
-  function parseBj(src) {
-    return Array.from({ length: 7 }, (_, di) => {
-      const b = src?.[di];
-      if (!b || typeof b !== "object") return null;
-      const from = validTime(b.from) ? b.from : "";
-      const to = validTime(b.to) ? b.to : "";
-      return (from || to) ? { from, to } : null;
-    });
+  // Időpont-választó: 15 perces lépésekkel, a meglévő (nem rácsra eső) időpont is megmarad
+  function timeOptions(selected) {
+    const list = [];
+    for (let m = 0; m < 24 * 60; m += TIME_STEP) list.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
+    if (validTime(selected) && !list.includes(selected)) list.push(selected);
+    list.sort();
+    return list.map(t => `<option value="${t}"${t === selected ? " selected" : ""}>${t}</option>`).join("");
   }
 
   function tint(hex, share) {
@@ -338,21 +339,29 @@
 
   const shiftHours = (w, code, di) => code === FX ? rangeHours(w.start, w.end) : (HOURS[code]?.[DAY_TYPES[di]] ?? 0);
   const extraHours = x => rangeHours(x.from, x.to);
+
+  // Beugrósok a dolgozó adott napjára
+  const extrasFor = (w, di) => {
+    const key = normName(w.name);
+    if (!key) return [];
+    return state.extras.filter(x => x.day === di && normName(x.name) === key && (x.from || x.to));
+  };
+  const extraDayHours = (w, di) => extrasFor(w, di).reduce((s, x) => s + extraHours(x), 0);
+
+  // Beugrósok összesen (a hét egészére)
   const extraFor = w => {
     const key = normName(w.name);
     if (!key) return 0;
     return state.extras.filter(x => normName(x.name) === key).reduce((s, x) => s + extraHours(x), 0);
   };
-  const bjHoursOf = (w, di) => { const b = w.bj?.[di]; return b ? rangeHours(b.from, b.to) : 0; };
-  const bjTotal = w => [0, 1, 2, 3, 4, 5, 6].reduce((s, di) => s + bjHoursOf(w, di), 0);
-  const total = w => w.shifts.reduce((s, c, di) => s + shiftHours(w, c, di), 0) + extraFor(w) + bjTotal(w);
+
+  const total = w => w.shifts.reduce((s, c, di) => s + shiftHours(w, c, di), 0) + extraFor(w);
   const optionsFor = w => (w.isFixed ? [FX, ...SHIFT_CODES] : SHIFT_CODES);
   const labelOf = (w, code) => code === FX
     ? (validTime(w.start) && validTime(w.end) ? `${w.start}–${w.end}` : "időpont?")
     : (SHIFT_INFO[code]?.label ?? "–");
 
   // ===== DÁTUM ÉS HÉT =====
-  const pad = n => String(n).padStart(2, "0");
   const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -376,8 +385,7 @@
       color: FIXED_COLOR,
       start: FIXED_START,
       end: FIXED_END,
-      shifts: [FX, FX, FX, FX, FX, "PI", "PI"],
-      bj: emptyBj()
+      shifts: [FX, FX, FX, FX, FX, "PI", "PI"]
     };
   }
 
@@ -386,7 +394,7 @@
       v: 4,
       workers: [
         defaultFixed(),
-        ...Array.from({ length: 6 }, (_, i) => ({ name: `Dolgozó ${i + 1}`, shifts: Array(7).fill("PI"), bj: emptyBj() }))
+        ...Array.from({ length: 6 }, (_, i) => ({ name: `Dolgozó ${i + 1}`, shifts: Array(7).fill("PI") }))
       ],
       extras: []
     };
@@ -398,7 +406,8 @@
     if (!rawWorkers.length && !raw.fixed) return null;
 
     const legacy = (raw.v ?? 1) < 2;
-    let workers = [];
+    const workers = [];
+    const migrated = []; // a korábban cellában megadott beugrósok átvitele a listába
 
     // Régi (v3) formátum: a fix dolgozó külön "fixed" objektumban volt
     if (!rawWorkers.some(w => w && w.isFixed === true) && raw.fixed && typeof raw.fixed === "object") {
@@ -411,21 +420,21 @@
         color: /^#[0-9a-f]{6}$/i.test(f.color ?? "") ? f.color : FIXED_COLOR,
         start: validTime(first.s) ? first.s : FIXED_START,
         end: validTime(first.e) ? first.e : FIXED_END,
-        shifts: Array.from({ length: 7 }, (_, di) => (times[di]?.s && times[di]?.e) ? FX : "PI"),
-        bj: emptyBj()
+        shifts: Array.from({ length: 7 }, (_, di) => (times[di]?.s && times[di]?.e) ? FX : "PI")
       });
     }
 
     rawWorkers.forEach((w, i) => {
       if (!w || typeof w !== "object") return;
       const isFixed = w.isFixed === true;
+      const name = cleanName(w.name, `Dolgozó ${i + 1}`);
       const src = toArr(w.shifts);
       const shifts = Array.from({ length: 7 }, (_, di) => {
         const c0 = src[di] ?? "PI";
         const c = legacy ? (LEGACY[c0] ?? c0) : c0;
         return SHIFT_CODES.includes(c) || (c === FX && isFixed) ? c : "PI";
       });
-      const worker = { name: cleanName(w.name, `Dolgozó ${i + 1}`), shifts, bj: parseBj(w.bj) };
+      const worker = { name, shifts };
       if (isFixed) {
         worker.isFixed = true;
         worker.color = /^#[0-9a-f]{6}$/i.test(w.color ?? "") ? w.color : FIXED_COLOR;
@@ -433,6 +442,16 @@
         worker.end = validTime(w.end) ? w.end : FIXED_END;
       }
       workers.push(worker);
+
+      // Régi cellás beugrós (bj) átvitele. Firebase-ben a sparse tömb objektumként jön, ezért indexszel érjük el.
+      if (w.bj && typeof w.bj === "object") {
+        for (let di = 0; di < 7; di++) {
+          const b = w.bj[di];
+          if (b && (validTime(b.from) || validTime(b.to))) {
+            migrated.push({ name, day: di, from: validTime(b.from) ? b.from : "", to: validTime(b.to) ? b.to : "" });
+          }
+        }
+      }
     });
 
     // Pontosan egy fix dolgozó van, mindig az első sorban
@@ -446,7 +465,7 @@
       }
     });
 
-    const extras = toArr(raw.extras)
+    const extras = [...toArr(raw.extras), ...migrated]
       .filter(x => x && typeof x === "object")
       .map(x => ({
         name: String(x.name ?? "").trim().slice(0, 30),
@@ -552,11 +571,10 @@
     const prev = weeks[prevKey];
     if (!prev) return toast(`Nincs mentett beosztás az előző héten (${weekLabel(prevKey)}).`, "err");
     if (!confirm(`Az aktuális hét (${weekLabel(currentKey)}) beosztását felülírja az előző hét beosztása. Folytatod?`)) return;
-    const copy = clone(prev);
-    copy.workers.forEach(w => { w.bj = emptyBj(); }); // a beugrós időpontok egyedi alkalmak, nem másolódnak
-    state = { ...copy, extras: [] };                   // a listán kívüli beugrós sorok sem másolódnak
+    // A beugrósok egyedi alkalmak, ezért nem másolódnak
+    state = { ...clone(prev), extras: [] };
     commit();
-    toast("Előző hét beosztása átmásolva. A beugrós időpontok nem másolódnak.");
+    toast("Előző hét beosztása átmásolva. A beugrósok nem másolódnak.");
   }
 
   // ===== LEFEDETTSÉG ÉS ELLENŐRZÉS =====
@@ -584,12 +602,6 @@
     });
 
     state.workers.forEach(w => {
-      (w.bj || []).forEach((b, di) => {
-        if (!b) return;
-        if (!validTime(b.from) || !validTime(b.to) || toMin(b.to) <= toMin(b.from))
-          out.push({ level: "err", text: `${w.name}: ${DAYS[di]} beugrós idősáv hibás (tól–ig)` });
-      });
-
       if (w.isFixed) {
         const badTime = !validTime(w.start) || !validTime(w.end) || toMin(w.end) <= toMin(w.start);
         if (w.shifts.includes(FX) && badTime)
@@ -608,9 +620,11 @@
       });
     });
 
+    const names = new Set(state.workers.map(w => normName(w.name)));
     state.extras.forEach((x, i) => {
       const who = x.name || `${i + 1}. sor`;
       if (!x.name) out.push({ level: "warn", text: `Beugrós (${DAYS[x.day]}): nincs név megadva` });
+      else if (!names.has(normName(x.name))) out.push({ level: "warn", text: `Beugrós (${x.name}, ${DAYS[x.day]}): nincs ilyen nevű dolgozó a táblázatban` });
       if (!x.from && !x.to) out.push({ level: "warn", text: `Beugrós (${who}, ${DAYS[x.day]}): nincs időpont megadva` });
       else if (!validTime(x.from) || !validTime(x.to) || toMin(x.to) <= toMin(x.from))
         out.push({ level: "err", text: `Beugrós (${who}, ${DAYS[x.day]}): hibás idősáv` });
@@ -628,12 +642,9 @@
   }
 
   function renderLegend() {
-    const fx = state.workers.find(w => w.isFixed);
-    const fxChip = fx
-      ? `<span class="chip" style="background:${fx.color}">${esc(fx.name)} (${labelOf(fx, FX)})</span>`
-      : "";
-    $("legend").innerHTML = fxChip + SHIFT_CODES.map(k =>
-      `<span class="chip ${SHIFT_INFO[k].cls}">${SHIFT_INFO[k].label}</span>`).join("");
+    $("legend").innerHTML =
+      SHIFT_CODES.map(k => `<span class="chip ${SHIFT_INFO[k].cls}">${SHIFT_INFO[k].label}</span>`).join("") +
+      `<span class="chip bj-chip">Beugrós</span>`;
   }
 
   function renderTable() {
@@ -651,10 +662,11 @@
       const nameCell = w.isFixed
         ? `<td class="name-col" style="background:${tint(w.color, 0.6)}">
              <div class="name-wrap"><input class="name-input" value="${esc(w.name)}" data-wname="${wi}" maxlength="30"></div>
-             <div class="fixed-tag">
+             <div class="fx-settings">
                <input type="color" value="${w.color}" data-wcolor="${wi}" title="Szín">
-               <input type="time" class="tm" value="${esc(w.start)}" data-wstart="${wi}" title="Kezdés">
-               <input type="time" class="tm" value="${esc(w.end)}" data-wend="${wi}" title="Vég">
+               <select class="tsel" data-wstart="${wi}" title="Kezdés">${timeOptions(w.start)}</select>
+               <span class="dash">–</span>
+               <select class="tsel" data-wend="${wi}" title="Vég">${timeOptions(w.end)}</select>
              </div>
            </td>`
         : `<td class="name-col">
@@ -666,32 +678,19 @@
 
       const days = w.shifts.map((c, di) => {
         const h = shiftHours(w, c, di);
-        const bh = bjHoursOf(w, di);
-        const b = w.bj?.[di] ?? null;
+        const dayEx = extrasFor(w, di);
+        const sum = h + extraDayHours(w, di);
         const style = c === FX ? ` style="background:${w.color};color:#1f2933"` : "";
         const selCls = c === FX ? "" : (SHIFT_INFO[c]?.cls ?? "");
+        const exHtml = dayEx.length
+          ? `<div class="bj-list">${dayEx.map(x => `<span class="bj-chip">Beugrós ${esc(x.from || "?")}–${esc(x.to || "?")}</span>`).join("")}</div>`
+          : "";
 
-        // Pihenős napon beugrós időpont adható meg; más műszaknál a már megadott beugrós látszik
-        let bjHtml = "";
-        if (c === "PI") {
-          bjHtml = `<div class="bj-box">
-            <span class="bj-label">Beugrós</span>
-            <input type="time" value="${esc(b?.from ?? "")}" data-bj="from" data-wi="${wi}" data-di="${di}" title="Beugrós kezdés">
-            <input type="time" value="${esc(b?.to ?? "")}" data-bj="to" data-wi="${wi}" data-di="${di}" title="Beugrós vég">
-          </div>`;
-        } else if (b && (b.from || b.to)) {
-          bjHtml = `<div class="bj-tag">
-            <span>Beugrós ${esc(b.from || "?")}–${esc(b.to || "?")}</span>
-            <button data-bj-clear="${wi}" data-di="${di}" title="Beugrós törlése">✕</button>
-          </div>`;
-        }
-
-        const sum = h + bh;
         return `<td class="${cls(di)}">
           <select class="shift ${selCls}"${style} data-wi="${wi}" data-di="${di}">
             ${optionsFor(w).map(k => `<option value="${k}"${k === c ? " selected" : ""}>${labelOf(w, k)}</option>`).join("")}
           </select>
-          ${bjHtml}
+          ${exHtml}
           <div class="hours ${sum > 0 ? "has" : ""}">${sum > 0 ? fmt(sum) + " ó" : "–"}</div>
         </td>`;
       }).join("");
@@ -700,7 +699,7 @@
       return `<tr>
         ${nameCell}
         ${days}
-        <td class="total-col">${fmt(total(w))} ó${ex > 0 ? `<div class="extra-note">+${fmt(ex)} listán kívüli beugrós</div>` : ""}</td>
+        <td class="total-col">${fmt(total(w))} ó${ex > 0 ? `<div class="extra-note">+${fmt(ex)} beugrós</div>` : ""}</td>
       </tr>`;
     }).join("");
 
@@ -747,7 +746,7 @@
 
     extrasEl.innerHTML = `
       <datalist id="nameList">${names.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist>
-      ${rows || `<p class="hint">Nincs listán kívüli beugrós bejegyzés. A "+ sor" gombbal adhatsz hozzá újat.</p>`}
+      ${rows || `<p class="hint">Nincs beugrós. A „+ beugrós" gombbal adhatsz hozzá.</p>`}
       ${state.extras.length ? `<div class="extra-sum">Összesen: <strong>${fmt(sum)} ó</strong></div>` : ""}`;
   }
 
@@ -779,22 +778,11 @@
     toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
   }
 
-  // ===== BEUGRÓS A CELLÁBAN =====
-  function setBj(wi, di, patch) {
-    const w = state.workers[wi];
-    if (!w) return;
-    if (!w.bj) w.bj = emptyBj();
-    const cur = { from: w.bj[di]?.from ?? "", to: w.bj[di]?.to ?? "", ...patch };
-    w.bj[di] = (cur.from || cur.to) ? cur : null;
-  }
-
   // ===== ESEMÉNYEK A TÁBLÁZATBAN =====
   tableEl.addEventListener("change", e => {
     const t = e.target;
     if (t.matches("select.shift")) {
       state.workers[+t.dataset.wi].shifts[+t.dataset.di] = t.value;
-    } else if (t.matches("[data-bj]")) {
-      setBj(+t.dataset.wi, +t.dataset.di, { [t.dataset.bj]: t.value });
     } else if (t.matches("[data-wname]")) {
       const wi = +t.dataset.wname;
       const fb = state.workers[wi].isFixed ? FIXED_NAME : `Dolgozó ${wi + 1}`;
@@ -820,18 +808,13 @@
   });
 
   tableEl.addEventListener("click", e => {
-    const bc = e.target.closest("button[data-bj-clear]");
-    if (bc) {
-      setBj(+bc.dataset.bjClear, +bc.dataset.di, { from: "", to: "" });
-      return commit();
-    }
     const rm = e.target.closest("button[data-remove]");
     if (rm) return removeWorker(+rm.dataset.remove);
     if (e.target.closest("#addWorkerBtn")) addWorker();
   });
 
   function addWorker() {
-    state.workers.push({ name: `Dolgozó ${state.workers.length + 1}`, shifts: Array(7).fill("PI"), bj: emptyBj() });
+    state.workers.push({ name: `Dolgozó ${state.workers.length + 1}`, shifts: Array(7).fill("PI") });
     commit();
     const inputs = tableEl.querySelectorAll("[data-wname]");
     const last = inputs[inputs.length - 1];
@@ -847,7 +830,7 @@
     commit();
   }
 
-  // ===== ESEMÉNYEK A LISTÁN KÍVÜLI BEUGRÓS SZEKCIÓBAN =====
+  // ===== ESEMÉNYEK A BEUGRÓS SZEKCIÓBAN =====
   extrasEl.addEventListener("change", e => {
     const t = e.target;
     if (t.matches("[data-ex-name]")) state.extras[+t.dataset.exName].name = t.value.trim().slice(0, 30);
@@ -899,28 +882,25 @@
     copy.querySelectorAll("button").forEach(el => el.remove());
     copy.querySelectorAll("input[type=color]").forEach(el => el.remove());
 
-    // A választók helyére a műszak neve kerül színes címkeként
+    // A legördülők helyére szöveges címke kerül
     copy.querySelectorAll("select").forEach(sel => {
-      const w = state.workers[+sel.dataset.wi];
-      const code = w.shifts[+sel.dataset.di];
       const span = document.createElement("span");
-      span.className = "img-chip " + (code === FX ? "" : (SHIFT_INFO[code]?.cls ?? ""));
-      if (code === FX) span.style.background = w.color;
-      span.textContent = labelOf(w, code);
+      if (sel.dataset.wi !== undefined) {
+        const w = state.workers[+sel.dataset.wi];
+        const code = w.shifts[+sel.dataset.di];
+        span.className = "img-chip " + (code === FX ? "" : (SHIFT_INFO[code]?.cls ?? ""));
+        if (code === FX) span.style.background = w.color;
+        span.textContent = labelOf(w, code);
+      } else {
+        const isStart = sel.dataset.wstart !== undefined;
+        const w = state.workers[+(isStart ? sel.dataset.wstart : sel.dataset.wend)];
+        span.className = "img-text";
+        span.textContent = isStart ? w.start : w.end;
+      }
       sel.replaceWith(span);
     });
 
-    // A beugrós mezőpár helyére egy szöveges sor kerül
-    copy.querySelectorAll(".bj-box").forEach(box => {
-      const from = box.querySelector('[data-bj="from"]')?.getAttribute("value") || "";
-      const to = box.querySelector('[data-bj="to"]')?.getAttribute("value") || "";
-      const span = document.createElement("span");
-      span.className = "img-text";
-      span.textContent = (from || to) ? `Beugrós ${from || "?"}–${to || "?"}` : "";
-      box.replaceWith(span);
-    });
-
-    // A többi beviteli mező helyére sima szöveg kerül
+    // A beviteli mezők helyére sima szöveg kerül
     copy.querySelectorAll("input").forEach(inp => {
       const span = document.createElement("span");
       span.className = "img-text";
@@ -985,9 +965,8 @@
   }
 
   const cellText = (w, di) => {
-    const base = labelOf(w, w.shifts[di]);
-    const b = w.bj?.[di];
-    return b && (b.from || b.to) ? `${base} + beugrós ${b.from || "?"}–${b.to || "?"}` : base;
+    const parts = [labelOf(w, w.shifts[di]), ...extrasFor(w, di).map(x => `beugrós ${x.from || "?"}–${x.to || "?"}`)];
+    return parts.join(" + ");
   };
 
   function exportCSV() {
@@ -998,7 +977,7 @@
     rows.push(["Délelőtt (fő)", ...DAYS.map((_, di) => halfDayCount(di).morning), ""]);
     rows.push(["Délután (fő)", ...DAYS.map((_, di) => halfDayCount(di).afternoon), ""]);
     rows.push([]);
-    rows.push(["Listán kívüli beugrós"]);
+    rows.push(["Beugrós"]);
     rows.push(["Név", "Nap", "Tól", "Ig", "Óra"]);
     state.extras.forEach(x => rows.push([x.name, DAYS[x.day], x.from, x.to, fmt(extraHours(x))]));
 
