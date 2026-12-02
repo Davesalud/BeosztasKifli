@@ -18,6 +18,7 @@
     --err-bg: #fbdada;  --err: #a4272d;
     --today: #f5b301;
     --bj-bg: #fff3d6;   --bj-text: #6b4a00; --bj-border: #e0b64d;
+    --own-bg: #e4edfb;  --own-border: #c5d6f2;
   }
   * { box-sizing: border-box; }
 
@@ -63,6 +64,7 @@
   .legend { display: flex; flex-wrap: wrap; gap: 5px; }
   .chip { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+  .head-note { font-size: 12px; color: var(--muted); }
 
   /* Műszak színek */
   .s-DE { background: #2e7d4f; color: #fff; }
@@ -117,6 +119,23 @@
   .cov-warn { background-color: var(--warn-bg); color: var(--warn); }
   .cov-err { background-color: var(--err-bg); color: var(--err); }
 
+  /* Üzenőfal */
+  .chat-list { max-height: 340px; overflow-y: auto; background: #f7f9fc; border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { max-width: 85%; align-self: flex-start; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .msg.own { align-self: flex-end; background: var(--own-bg); border-color: var(--own-border); }
+  .msg-head { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .msg-head b { color: var(--text); font-size: 13px; }
+  .msg-del { margin-left: auto; background: none; border: none; color: var(--err); padding: 2px 6px; font-size: 13px; line-height: 1; border-radius: 4px; cursor: pointer; }
+  .msg-del:hover:not(:disabled) { background: var(--err-bg); }
+  .msg-tag { display: inline-block; margin-top: 5px; font-size: 12px; font-weight: 700; background: var(--bj-bg); color: var(--bj-text); border: 1px dashed var(--bj-border); border-radius: 6px; padding: 2px 6px; }
+  .msg-text { margin-top: 4px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+
+  .chat-meta { display: grid; grid-template-columns: 1.4fr 1fr 110px 110px; gap: 6px; margin-top: 10px; }
+  .chat-row { display: flex; gap: 6px; margin-top: 6px; }
+  .chat-row .chat-input { flex: 1; }
+  .chat-input, .chat-select { width: 100%; font: inherit; font-size: 13px; padding: 7px; border: 1px solid rgba(0,0,0,.15); border-radius: 6px; background: #fff; }
+  .chat-input:focus, .chat-select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
   /* Beugrós lista */
   .extra-row { display: grid; grid-template-columns: minmax(120px, 1.5fr) minmax(100px, 1fr) 96px 96px 60px 30px; gap: 6px; align-items: center; margin-bottom: 6px; }
   .extra-row input[type=time], .extra-row .name-input, .day-sel { width: 100%; font: inherit; font-size: 13px; padding: 6px; border: 1px solid rgba(0,0,0,.15); border-radius: 6px; background: #fff; }
@@ -157,6 +176,9 @@
     .tsel { width: 56px; }
     .extra-row { grid-template-columns: 1fr 1fr; }
     .extra-row > :nth-child(-n+2) { grid-column: 1 / -1; }
+    .chat-meta { grid-template-columns: 1fr 1fr; }
+    .chat-meta .c-name { grid-column: 1 / -1; }
+    .msg { max-width: 94%; }
   }
 
   /* Nyomtatás (Ctrl+P) */
@@ -231,7 +253,26 @@
       <div class="legend" id="legend"></div>
     </div>
     <div id="tableContainer"></div>
-    <p class="hint no-print">Minden módosítás azonnal mentődik. A sárga oszlop a mai nap. A beugrós időket a lenti „Beugrós” részben add meg, a táblázatban a megfelelő napon jelennek meg.</p>
+    <p class="hint no-print">Minden módosítás azonnal mentődik. A sárga oszlop a mai nap. A beugrós időpontok a táblázatban a megfelelő napon jelennek meg.</p>
+  </section>
+
+  <section class="card chat-card no-print">
+    <div class="card-head">
+      <h2>Üzenőfal</h2>
+      <span class="head-note">Mindenki látja</span>
+    </div>
+    <div class="chat-list" id="chatList"></div>
+    <div class="chat-meta">
+      <input class="chat-input c-name" id="chatName" list="nameList" maxlength="30" placeholder="A neved">
+      <select class="chat-select" id="chatDay"></select>
+      <select class="chat-select" id="chatFrom"></select>
+      <select class="chat-select" id="chatTo"></select>
+    </div>
+    <div class="chat-row">
+      <input class="chat-input" id="chatText" maxlength="300" placeholder="Pl.: tudok bejönni, ha kell">
+      <button id="chatSend">Küldés</button>
+    </div>
+    <p class="hint">Időpontot is megadhatsz (nap, tól–ig), ez külön címkeként jelenik meg az üzenet mellett. A saját üzeneteidet a ✕-szel törölheted.</p>
   </section>
 
   <section class="card no-print">
@@ -254,7 +295,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDPYWXcvhCEULE2CxOz6OHyeEQR-iEyCOc",
@@ -270,6 +311,7 @@
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
   const rootRef = ref(db, "beosztas");
+  const msgRef = ref(db, "beosztas/uzenetek");
 
   // ===== ALAPADATOK =====
   const DAYS = ["Hétfő","Kedd","Szerda","Csütörtök","Péntek","Szombat","Vasárnap"];
@@ -307,6 +349,7 @@
   const FIXED_START = "03:00";
   const FIXED_END = "09:30";
   const TIME_STEP = 15; // perc, a legördülő időpontok lépésköze
+  const CHAT_LIMIT = 100; // ennyi legutóbbi üzenet látszik
   const LEGACY = { A: "DE", B: "DU", C: "EN", SZ: "PI", BE: "BE" };
 
   // ===== SEGÉDFÜGGVÉNYEK =====
@@ -321,14 +364,18 @@
   const normName = v => String(v ?? "").trim().toLowerCase();
   const clone = o => JSON.parse(JSON.stringify(o));
   const toArr = v => Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v) : []);
+  const stampOf = ts => ts ? new Date(ts).toLocaleString("hu-HU", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  const readLS = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const writeLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
-  // Időpont-választó: 15 perces lépésekkel, a meglévő (nem rácsra eső) időpont is megmarad
-  function timeOptions(selected) {
+  // Időpont-választó: 15 perces lépésekkel. blankLabel: ha meg van adva, üres első opció készül
+  function timeOptions(selected, blankLabel = null) {
     const list = [];
     for (let m = 0; m < 24 * 60; m += TIME_STEP) list.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
     if (validTime(selected) && !list.includes(selected)) list.push(selected);
     list.sort();
-    return list.map(t => `<option value="${t}"${t === selected ? " selected" : ""}>${t}</option>`).join("");
+    const blank = blankLabel !== null ? `<option value="">${esc(blankLabel)}</option>` : "";
+    return blank + list.map(t => `<option value="${t}"${t === selected ? " selected" : ""}>${t}</option>`).join("");
   }
 
   function tint(hex, share) {
@@ -480,13 +527,15 @@
   let weeks = {};                 // mentett hetek: { "2026-11-30": állapot, ... }
   let currentKey = thisWeekKey(); // a kiválasztott hét hétfője
   let state = defaultState();     // a kiválasztott hét munkapéldánya
+  let messages = [];              // üzenőfal (minden hét közös)
+  let myName = readLS("muszak_nev") ?? "";
   let toastTimer;
 
   const tableEl = $("tableContainer");
   const statusEl = $("statusContainer");
   const extrasEl = $("extrasContainer");
 
-  // ===== FIREBASE =====
+  // ===== FIREBASE: HETEK =====
   function saveWeek(key, data) {
     return set(ref(db, `beosztas/hetek/${key}`), data).catch(err => {
       console.error("Firebase mentési hiba:", err);
@@ -500,14 +549,17 @@
     // Régi, hét nélküli adat: átmigrálás az aktuális hétre
     if (data && !data.hetek && data.workers) {
       const legacyState = parseState(data) ?? defaultState();
-      set(rootRef, { hetek: { [thisWeekKey()]: legacyState } })
+      set(ref(db, "beosztas/hetek"), { [thisWeekKey()]: legacyState })
         .catch(err => toast("A régi adat átmigrálása nem sikerült: " + err.message, "err"));
       return;
     }
 
     // Üres adatbázis: az aktuális hét alapértelmezett beosztással indul
-    if (!data) {
-      saveWeek(thisWeekKey(), defaultState());
+    if (!data || !data.hetek) {
+      if (!data) saveWeek(thisWeekKey(), defaultState());
+      weeks = {};
+      loadCurrentWeek();
+      refresh();
       return;
     }
 
@@ -540,6 +592,81 @@
     const a = document.activeElement;
     if (a && (a.tagName === "INPUT" || a.tagName === "SELECT")) renderStatus();
     else render();
+  }
+
+  // ===== FIREBASE: ÜZENŐFAL =====
+  onValue(msgRef, snap => {
+    const v = snap.val() ?? {};
+    messages = Object.entries(v)
+      .map(([id, m]) => ({ id, ...(m && typeof m === "object" ? m : {}) }))
+      .filter(m => typeof m.author === "string")
+      .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    renderChat();
+  }, err => {
+    console.error(err);
+    toast("Az üzenőfal nem tölthető be: " + err.message, "err");
+  });
+
+  function sendMessage() {
+    const author = cleanName($("chatName").value, "");
+    const text = $("chatText").value.trim().slice(0, 300);
+    const dayVal = $("chatDay").value;
+    const from = $("chatFrom").value;
+    const to = $("chatTo").value;
+
+    if (!author) return toast("Add meg a neved.", "err");
+    if (!text && !from && !to) return toast("Írj üzenetet, vagy adj meg időpontot.", "err");
+    if ((from || to) && (!from || !to || toMin(to) <= toMin(from)))
+      return toast("Az időpont tól–ig legyen helyes.", "err");
+
+    const payload = { author, text, ts: Date.now() };
+    if (dayVal !== "") payload.day = +dayVal;
+    if (from && to) { payload.from = from; payload.to = to; }
+
+    writeLS("muszak_nev", author);
+    myName = author;
+
+    $("chatText").value = "";
+    $("chatDay").value = "";
+    $("chatFrom").value = "";
+    $("chatTo").value = "";
+    $("chatText").focus();
+
+    push(msgRef, payload).catch(err => toast("Nem sikerült elküldeni: " + err.message, "err"));
+  }
+
+  function deleteMessage(id) {
+    if (!confirm("Törlöd ezt az üzenetet?")) return;
+    remove(ref(db, `beosztas/uzenetek/${id}`))
+      .catch(err => toast("A törlés nem sikerült: " + err.message, "err"));
+  }
+
+  function renderChat() {
+    const list = $("chatList");
+    if (!list) return;
+    if (!messages.length) {
+      list.innerHTML = `<p class="hint">Még nincs üzenet.</p>`;
+      return;
+    }
+    const me = normName(myName);
+    list.innerHTML = messages.slice(-CHAT_LIMIT).map(m => {
+      const own = me && normName(m.author) === me;
+      const parts = [];
+      if (typeof m.day === "number" && DAYS[m.day]) parts.push(DAYS[m.day]);
+      if (validTime(m.from) && validTime(m.to)) parts.push(`${m.from}–${m.to}`);
+      const tag = parts.length ? `<span class="msg-tag">${esc(parts.join(" · "))}</span>` : "";
+      const text = m.text ? `<div class="msg-text">${esc(m.text)}</div>` : "";
+      return `<div class="msg${own ? " own" : ""}">
+        <div class="msg-head">
+          <b>${esc(m.author)}</b>
+          <span>${esc(stampOf(m.ts))}</span>
+          <button class="msg-del" data-msg-del="${esc(m.id)}" title="Üzenet törlése">✕</button>
+        </div>
+        ${tag}
+        ${text}
+      </div>`;
+    }).join("");
+    list.scrollTop = list.scrollHeight;
   }
 
   // ===== HÉTVÁLTÁS =====
@@ -644,7 +771,7 @@
   function renderLegend() {
     $("legend").innerHTML =
       SHIFT_CODES.map(k => `<span class="chip ${SHIFT_INFO[k].cls}">${SHIFT_INFO[k].label}</span>`).join("") +
-      `<span class="chip bj-chip">Beugrós</span>`;
+      `<span class="chip" style="background:var(--bj-bg);color:var(--bj-text);border:1px dashed var(--bj-border)">Beugrós</span>`;
   }
 
   function renderTable() {
@@ -1011,6 +1138,14 @@
     commit();
   }
 
+  // ===== ESEMÉNYEK AZ ÜZENŐFALON =====
+  $("chatList").addEventListener("click", e => {
+    const b = e.target.closest("button[data-msg-del]");
+    if (b) deleteMessage(b.dataset.msgDel);
+  });
+  $("chatSend").addEventListener("click", sendMessage);
+  $("chatText").addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+
   // ===== GOMBOK =====
   $("imgBtn").addEventListener("click", saveImage);
   $("csvBtn").addEventListener("click", exportCSV);
@@ -1025,6 +1160,11 @@
   $("addExtraBtn").addEventListener("click", addExtra);
 
   // ===== INDÍTÁS =====
+  $("chatName").value = myName;
+  $("chatDay").innerHTML = `<option value="">Nap (opc.)</option>` + DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join("");
+  $("chatFrom").innerHTML = timeOptions("", "Tól (opc.)");
+  $("chatTo").innerHTML = timeOptions("", "Ig (opc.)");
+
   loadCurrentWeek();
   render();
   updateWeekBar();
